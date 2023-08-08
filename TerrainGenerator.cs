@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Handles Generating the terrain
 /// </summary>
-public class TerrainManager : Singleton<TerrainManager>
+public class TerrainGenerator : Singleton<TerrainGenerator>
 {
     // Start is called before the first frame update
     void Start()
