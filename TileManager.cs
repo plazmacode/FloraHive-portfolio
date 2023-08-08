@@ -20,19 +20,38 @@ public class TileManager : Singleton<TileManager>
     public Tilemap Tilemap { get => tilemap; set => tilemap = value; }
     public Dictionary<Vector2Int, TileValue> TileValues { get => tileValues; set => tileValues = value; }
 
-    protected override void Awake()
+    void Awake()
     {
         InitializeTileMap();
     }
 
+    /// <summary>
+    /// Creates nodes and tileValues.
+    /// changing of tileValues and nodes happens under terrain generation.
+    /// </summary>
     private void InitializeTileMap()
     {
+        // TileLimits contains two positions for the top left and bottom right corner of the playable area
+        // The nested for loop uses the tileLimits two positions to create every tile in the playable area
+        // Every tile in the area also contains the Nodes used in the AStar class.
         for (int x = TileLimits[0].x; x <= TileLimits[1].x; x++)
         {
             for (int y = TileLimits[0].y; y >= TileLimits[1].y; y--)
             {
-                
+                Vector2Int currentTilePosition = new Vector2Int(x, y);
+
+                TileValue newTile = new TileValue(currentTilePosition);
+
+                tileValues.Add(currentTilePosition, newTile);
             }
+        }
+    }
+
+    public void SetTile(Vector2Int position, TileValue tile)
+    {
+        if (tileValues.ContainsKey(position))
+        {
+            tileValues[position] = tile;
         }
     }
 

@@ -7,7 +7,40 @@ using UnityEngine;
 
 public class TileValue
 {
-    public Vector2Int GridPosition { get; set; }
+    public Node TileNode
+    {
+        get
+        {
+            return AStar.Instance.GetNode(GridPosition);
+        }
 
+        set
+        {
+            AStar.Instance.AllNodes[GridPosition] = value;
+        }
+    }
+
+
+    public Vector2Int GridPosition { get; set; }
+    public Vector3 WorldPosition { get; set; }
+    private float tileSize = 0.32f;
     public bool HasTower { get; set; }
+
+    public TileValue(Vector2Int position, bool isPermanentBlocker = false)
+    {
+        GridPosition = position;
+
+        // This tiles position using World coordinates
+        WorldPosition = TileManager.Instance.Tilemap.CellToWorld((Vector3Int)position);
+
+        // Add offset to make position be the middle of the tile.
+        // Used to center enemies inside pathfinding
+        WorldPosition += new Vector3(tileSize, tileSize, 0);
+
+        TileNode = new Node(this);
+        if (isPermanentBlocker)
+        {
+            TileNode.IsPermanentBlocker = true;
+        }
+    }
 }
