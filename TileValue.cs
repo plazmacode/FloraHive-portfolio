@@ -11,20 +11,24 @@ public class TileValue
     {
         get
         {
-            return AStar.Instance.GetNode(GridPosition);
+            return Pathfinding.Instance.GetNode(GridPosition);
         }
 
         set
         {
-            AStar.Instance.AllNodes[GridPosition] = value;
+            Pathfinding.Instance.AllNodes[GridPosition] = value;
         }
     }
 
 
     public Vector2Int GridPosition { get; set; }
     public Vector3 WorldPosition { get; set; }
+
     private float tileSize = 0.32f;
-    public bool HasTower { get; set; }
+
+    public bool IsPermanentObstacle { get; set; } = false;
+    public bool HasObstacle { get; set; } = false;
+    public bool HasTower { get; set; } = false;
 
     public TileValue(Vector2Int position, bool isPermanentBlocker = false)
     {
