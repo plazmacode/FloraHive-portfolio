@@ -34,8 +34,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     // Start is called before the first frame update
     void Start()
     {
-
-
         GenerateTerrain();
     }
 
@@ -60,10 +58,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             for (int y = TileManager.Instance.TileLimits[0].y; y >= TileManager.Instance.TileLimits[1].y; y--)
             {
-                Vector2Int currentTilePosition = new Vector2Int(x, y);
-                Vector3Int tileMapPosition = new Vector3Int(x, y, 0);
+                Vector2Int currentTilePosition = new Vector2Int(x, y); // Used for setting tileValues
+                Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
 
-
+                // Use noise scale and temperature to adjust
                 float perlinNoise = Mathf.PerlinNoise(tileMapPosition.x * noiseScale + UnityEngine.Random.value, tileMapPosition.y * noiseScale + UnityEngine.Random.value);
 
                 if (perlinNoise < sandTemperature)
@@ -81,6 +79,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     // BLOCKED
                     BlockedNodes.Add(currentTilePosition);
                     TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "stone"));
+                    TileManager.Instance.TileValues[currentTilePosition].TileNode.IsPermanentBlocker = true;
                 }
             }
         }
