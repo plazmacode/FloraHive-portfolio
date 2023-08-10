@@ -21,6 +21,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     [SerializeField]
     private int terrainSeed = 0;
+    // 402523240
 
     // TODO: Move to Pathfinding class
     public HashSet<Vector2Int> BlockedNodes { get; set; } = new HashSet<Vector2Int>();
@@ -79,7 +80,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     // BLOCKED
                     BlockedNodes.Add(currentTilePosition);
                     TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "stone"));
-                    TileManager.Instance.TileValues[currentTilePosition].TileNode.IsPermanentBlocker = true;
+                    TileManager.Instance.TileValues[currentTilePosition].IsPermanentObstacle = true;
                 }
             }
         }
