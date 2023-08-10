@@ -30,7 +30,7 @@ public class TileValue
     public bool HasObstacle { get; set; } = false;
     public bool HasTower { get; set; } = false;
 
-    public TileValue(Vector2Int position, bool isPermanentBlocker = false)
+    public TileValue(Vector2Int position, bool isPermanentObstacle = false)
     {
         GridPosition = position;
 
@@ -41,10 +41,11 @@ public class TileValue
         // Used to center enemies inside pathfinding
         WorldPosition += new Vector3(tileSize, tileSize, 0);
 
-        TileNode = new Node(this);
-        if (isPermanentBlocker)
+        Pathfinding.Instance.AllNodes.Add(GridPosition, new Node(GridPosition));
+
+        if (isPermanentObstacle)
         {
-            TileNode.IsPermanentBlocker = true;
+            TileNode.Tile.IsPermanentObstacle = true;
         }
     }
 }
