@@ -23,8 +23,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     private int terrainSeed = 0;
     // 402523240
 
-    // TODO: Move to Pathfinding class
-    public HashSet<Vector2Int> BlockedNodes { get; set; } = new HashSet<Vector2Int>();
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
 
     private void Awake()
@@ -78,7 +76,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 else
                 {
                     // BLOCKED
-                    BlockedNodes.Add(currentTilePosition);
                     TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "stone"));
                     TileManager.Instance.TileValues[currentTilePosition].IsPermanentObstacle = true;
                 }
