@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,14 +8,13 @@ using UnityEngine.Tilemaps;
 /// </summary>
 public class TerrainGenerator : Singleton<TerrainGenerator>
 {
-    [SerializeField]
-    private float obstacleTemperature = 0.57f;
+    [SerializeField] private float obstacleThreshold = 0.57f;
 
-    [SerializeField]
-    private float sandTemperature = 0.59f;
+    [SerializeField] private float sandThreshold = 0.59f;
 
-    [SerializeField]
-    private float noiseScale = 0.57f;
+    [SerializeField] private float noiseScale = 0.57f;
+
+    [SerializeField] private float sandScale = 1.0f;
 
     [SerializeField]
     private List<Tile> terrainTiles = new List<Tile>();
@@ -22,6 +22,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField]
     private int terrainSeed = 0;
     // 402523240
+
+    private HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>();
 
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
 
@@ -53,31 +55,54 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private void GenerateTerrain()
     {
+        GenerateBlockedTerrain();
+        GenerateWalkableTerrain();
+    }
+
+    private void GenerateWalkableTerrain()
+    {
+        foreach (Vector2Int position in walkableTerrain)
+        {
+            // Get random offset
+            float randomOffset = UnityEngine.Random.Range(-10000f, 10000f);
+
+            // Generate Perlin Noise
+            float perlinValue = Mathf.PerlinNoise(
+                (position.x + randomOffset) * sandScale,
+                (position.y + randomOffset) * sandScale
+            );
+
+            // Use threshold to set terrain tiles
+            if (perlinValue > sandThreshold)
+            {
+                TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == "grass"));
+            }
+            else
+            {
+                TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == "sand"));
+            }
+        }
+    }
+
+    private void GenerateBlockedTerrain()
+    {
         for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
         {
             for (int y = TileManager.Instance.TileLimits[0].y; y >= TileManager.Instance.TileLimits[1].y; y--)
             {
-                Vector2Int currentTilePosition = new Vector2Int(x, y); // Used for setting tileValues
+                Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
                 Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
 
-                // Use noise scale and temperature to adjust
+                // Use noise scale and threshold to adjust
                 float perlinNoise = Mathf.PerlinNoise(tileMapPosition.x * noiseScale + UnityEngine.Random.value, tileMapPosition.y * noiseScale + UnityEngine.Random.value);
 
-                if (perlinNoise < sandTemperature)
+                if (perlinNoise >= obstacleThreshold)
                 {
-                    // UNUSED: Looks bad right now
-                    // To make different biome generation look better another noise layer at higher scale could be used.
-                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "sand"));
-                }
-                else if (perlinNoise < obstacleTemperature)
-                {
-                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "grass"));
-                }
-                else
-                {
-                    // BLOCKED
                     TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "stone"));
-                    TileManager.Instance.TileValues[currentTilePosition].IsPermanentObstacle = true;
+                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = true;
+                } else
+                {
+                    walkableTerrain.Add(currentGridPosition);
                 }
             }
         }
