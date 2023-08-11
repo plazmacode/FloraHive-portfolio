@@ -8,13 +8,25 @@ using UnityEngine.Tilemaps;
 /// </summary>
 public class TerrainGenerator : Singleton<TerrainGenerator>
 {
+    // TODO: change the terrainTiles list structure
+    // If we want many types of grass tiles do we create a list of lists?
+    // Or does the list stay a single list, but instead of inserting Tile into it we create a custom class that when referenced can return multiple asset types
+    // This class is then a scriptableObject with its own list?
+
+
+
+    /// <summary>
+    /// Use <see cref="SetPatchData"/> to change settings
+    /// </summary>
+    private Dictionary<string, TerrainPatchData> terrainPatchDataDictionary = new Dictionary<string, TerrainPatchData>();
+
     [SerializeField] private float obstacleThreshold = 0.57f;
 
-    [SerializeField] private float sandThreshold = 0.59f;
+    [SerializeField] private float sandThreshold = 0.42f;
 
-    [SerializeField] private float noiseScale = 0.57f;
+    [SerializeField] private float obstacleScale = 0.57f;
 
-    [SerializeField] private float sandScale = 1.0f;
+    [SerializeField] private float sandScale = 0.13f;
 
     [SerializeField]
     private List<Tile> terrainTiles = new List<Tile>();
@@ -22,11 +34,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField]
     private int terrainSeed = 0;
 
-    [SerializeField]
-    private bool DebugUIEnabled = false;
+    [SerializeField] private bool FillInaccessible;
+
+    [SerializeField] private bool DebugUIEnabled = false;
     
-    [SerializeField]
-    private bool keepRandomOffset = true;
+    [SerializeField] private bool keepRandomOffset = true;
 
     [SerializeField]
     private GameObject terrainUI;
@@ -38,18 +50,26 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private float randomOffset = 0;
 
-    private Texture2D noiseTexture;
-
 
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
     public float ObstacleThreshold { get => obstacleThreshold; set => obstacleThreshold = value; }
     public float SandThreshold { get => sandThreshold; set => sandThreshold = value; }
-    public float NoiseScale { get => noiseScale; set => noiseScale = value; }
+    public float ObstacleScale { get => obstacleScale; set => obstacleScale = value; }
     public float SandScale { get => sandScale; set => sandScale = value; }
 
     private void Awake()
     {
         InitializeSeed();
+        SetPatchData();
+    }
+
+    private void SetPatchData()
+    {
+        // Do we want to fill the inspector?
+        // Or do we just have one that can be changed in the inspector for easier adjusting.
+        // Then keep all the other values here
+        terrainPatchDataDictionary.Add("sand", new TerrainPatchData(sandScale, sandThreshold));
+        terrainPatchDataDictionary.Add("dirt", new TerrainPatchData(0.12f, 0.42f));
     }
 
     // Start is called before the first frame update
@@ -70,14 +90,23 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             int currentSeed = UnityEngine.Random.Range(0, int.MaxValue);
             UnityEngine.Random.InitState(currentSeed);
-            Debug.Log(currentSeed);
+            Debug.Log("Seed: " + currentSeed);
         }
+    }
+
+    /// <summary>
+    /// Calls a specified terrain type.
+    /// </summary>
+    public void GenerateTerrain()
+    {
+        // No terrain type made yet so we just call the "default" one
+        GenerateDefaultTerrainType();
     }
 
     /// <summary>
     /// Generates the default terrain type.
     /// </summary>
-    public void GenerateDefaultTerrainType()
+    private void GenerateDefaultTerrainType()
     {
         // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
 
@@ -88,12 +117,20 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             // Get random offset
             randomOffset = UnityEngine.Random.Range(-10000f, 10000f);
+
+            // Each patch of terrain must have a different offset, otherwise they would overlap eachother
+            foreach (TerrainPatchData terrainPatch in terrainPatchDataDictionary.Values)
+            {
+                terrainPatch.Offset = UnityEngine.Random.Range(-10000f, 10000f);
+            }
         }
 
         // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
         walkableTerrain.Clear();
         GenerateTerrainObstacles();
-        GenerateSandPatches();
+        GeneratePatches("sand");
+        GeneratePatches("dirt");
+
     }
 
     /// <summary>
@@ -108,6 +145,63 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
+    /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="terrainPatchDataDictionary"/> to generate patches of tiles
+    /// </summary>
+    /// <param name="terrainPatchName">The key used in <see cref="terrainPatchDataDictionary"/> <br></br> It also has to match the name of the tile asset</param>
+    private void GeneratePatches(string terrainPatchName)
+    {
+        // For phase one the only important part is making the terrain a little more visually interesting.
+
+        // Get the terrain data from the dictioanry for the given terrainPatchName
+        TerrainPatchData terrainPatch = terrainPatchDataDictionary[terrainPatchName];
+        Debug.Log(terrainPatchName);
+        Debug.Log(terrainPatch.NoiseScale);
+        Debug.Log(terrainPatch.Threshold);
+        Debug.Log(terrainPatch.Offset);
+        //Places patches of specified terrain tiles
+        foreach (Vector2Int position in walkableTerrain)
+        {
+            // Generate Perlin Noise
+            float perlinValue = Mathf.PerlinNoise(
+                (position.x + terrainPatch.Offset) * terrainPatch.NoiseScale,
+                (position.y + terrainPatch.Offset) * terrainPatch.NoiseScale
+            );
+
+            // Use threshold to set terrain tiles
+            if (perlinValue < terrainPatch.Threshold)
+            {
+                TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == terrainPatchName));
+            }
+        }
+    }
+
+    private void GenerateTerrainObstacles()
+    {
+        for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
+        {
+            for (int y = TileManager.Instance.TileLimits[0].y; y >= TileManager.Instance.TileLimits[1].y; y--)
+            {
+                Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
+                Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
+
+                // Use noise scale and threshold to adjust
+                float perlinNoise = Mathf.PerlinNoise(tileMapPosition.x * ObstacleScale + UnityEngine.Random.value, tileMapPosition.y * ObstacleScale + UnityEngine.Random.value);
+
+                if (perlinNoise >= ObstacleThreshold)
+                {
+                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "stone"));
+                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = true;
+                } else
+                {
+                    walkableTerrain.Add(currentGridPosition);
+                }
+            }
+        }
+    }
+
+
+    /// <summary>
+    /// OBSOLETE: Use GeneratePatches("sand")
     /// Changes tiles of terrain that is walkable by enemies
     /// Implementation might change later when more game design is decided.
     /// </summary>
@@ -137,27 +231,20 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
-    private void GenerateTerrainObstacles()
+}
+
+/// <summary>
+/// Simple class for storing scale and threshold of patches used in the terrain.
+/// When generating sand patches we might want to do it in a different way than when generating dirt.
+/// </summary>
+class TerrainPatchData
+{
+    public float NoiseScale { get; set; } = 1.0f;
+    public float Threshold { get; set; } = 1.0f;
+    public float Offset { get; set; } = 0;
+    public TerrainPatchData(float scale, float threshold)
     {
-        for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
-        {
-            for (int y = TileManager.Instance.TileLimits[0].y; y >= TileManager.Instance.TileLimits[1].y; y--)
-            {
-                Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
-                Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
-
-                // Use noise scale and threshold to adjust
-                float perlinNoise = Mathf.PerlinNoise(tileMapPosition.x * NoiseScale + UnityEngine.Random.value, tileMapPosition.y * NoiseScale + UnityEngine.Random.value);
-
-                if (perlinNoise >= ObstacleThreshold)
-                {
-                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "stone"));
-                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = true;
-                } else
-                {
-                    walkableTerrain.Add(currentGridPosition);
-                }
-            }
-        }
+        NoiseScale = scale;
+        Threshold = threshold;
     }
 }
