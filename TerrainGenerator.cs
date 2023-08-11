@@ -34,7 +34,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField]
     private int terrainSeed = 0;
 
-    [SerializeField] private bool FillInaccessible;
+    [SerializeField] private bool fillInaccessible;
 
     [SerializeField] private bool DebugUIEnabled = false;
     
@@ -49,7 +49,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     private HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>();
 
     private float randomOffset = 0;
-
 
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
     public float ObstacleThreshold { get => obstacleThreshold; set => obstacleThreshold = value; }
@@ -130,7 +129,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         GenerateTerrainObstacles();
         GeneratePatches("sand");
         GeneratePatches("dirt");
-
+        if (fillInaccessible)
+        {
+            // Call more times to remove more holes??? omg
+            for (int i = 0; i < 5; i++)
+            {
+                Remove1x1InaccessibleAreas();
+            }
+        }
     }
 
     /// <summary>
@@ -154,10 +160,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         // Get the terrain data from the dictioanry for the given terrainPatchName
         TerrainPatchData terrainPatch = terrainPatchDataDictionary[terrainPatchName];
-        Debug.Log(terrainPatchName);
-        Debug.Log(terrainPatch.NoiseScale);
-        Debug.Log(terrainPatch.Threshold);
-        Debug.Log(terrainPatch.Offset);
+
         //Places patches of specified terrain tiles
         foreach (Vector2Int position in walkableTerrain)
         {
@@ -172,6 +175,44 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == terrainPatchName));
             }
+        }
+    }
+
+    /// <summary>
+    /// Removes 1x1 Holes
+    /// </summary>
+    private void Remove1x1InaccessibleAreas()
+    {
+        // A more advanced method of removing any inaccessible areas is required later
+
+        // TODO: remove this once walkable nodes/ non obstacle nodes have been saved in the Pathfinding class as a dictionary for easier use later.
+        List<Node> filter = new List<Node>();
+        Node grassFilterNode = new Node(Vector2Int.zero);
+        grassFilterNode.Tile.IsPermanentObstacle = false; // Makes the filter target anything that is not a stone tile. Because only stone tiles have this property set to true.
+        filter.Add(grassFilterNode);
+        Dictionary<Vector2Int, Node> walkableNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, filter);
+
+        // List used to fill inaccessible positions after all walkable terrain has been checked.
+        List<Vector2Int> inaccessiblePositions = new List<Vector2Int>();
+
+        foreach (Vector2Int position in walkableTerrain)
+        {
+            // GetNode() summary was wrong on the version i worked on here, hopefully fixed now future person not reading this.
+            Node node = Pathfinding.Instance.GetNode(position);
+            List<Node> neighbors = AStar.Instance.FindNeighbors(node, walkableNodes);
+            // If all neighbors are not in the walkableNodes list then we are in a 1x1 inaccessible area
+            if (neighbors.TrueForAll(x => !walkableNodes.ContainsKey(x.GridPosition)))
+            {
+                // Add to list of inaccessible positions, which will be used to fill them in.
+                inaccessiblePositions.Add(position);
+            }
+        }
+
+        //Finally remove the inaccessible 1x1 areas by filling it with stone
+        for (int i = 0; i < inaccessiblePositions.Count; i++)
+        {
+            TileManager.Instance.Tilemap.SetTile((Vector3Int)inaccessiblePositions[i], terrainTiles.Find(x => x.name == "stone"));
+            walkableTerrain.Remove(inaccessiblePositions[i]);
         }
     }
 
