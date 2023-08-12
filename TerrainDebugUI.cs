@@ -34,21 +34,30 @@ public class TerrainDebugUI : MonoBehaviour
     private void UpdateNoiseScale(float value)
     {
         TerrainGenerator.Instance.ObstacleScale = value;
-        TerrainGenerator.Instance.GenerateTerrain();
+        RegenerateTerrain();
     }
+
     private void UpdateSandScale(float value)
     {
         TerrainGenerator.Instance.SandScale = value;
-        TerrainGenerator.Instance.GenerateTerrain();
+        RegenerateTerrain();
     }
+
     private void UpdateObstacleThreshold(float value)
     {
         TerrainGenerator.Instance.ObstacleThreshold = value;
-        TerrainGenerator.Instance.GenerateTerrain();
+        RegenerateTerrain();
     }
+
     private void UpdateSandThreshold(float value)
     {
         TerrainGenerator.Instance.SandThreshold = value;
+        RegenerateTerrain();
+    }
+
+    private void RegenerateTerrain()
+    {
+        TerrainGenerator.Instance.SetPatchData();
         TerrainGenerator.Instance.GenerateTerrain();
     }
 }

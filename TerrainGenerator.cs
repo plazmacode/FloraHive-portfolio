@@ -13,7 +13,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     // Or does the list stay a single list, but instead of inserting Tile into it we create a custom class that when referenced can return multiple asset types
     // This class is then a scriptableObject with its own list?
 
-
+    // TODO: Refactor this class from time to time when terrain generation specifications change.
+    // Such as needing a range of values to use for threshold or scale.
 
     /// <summary>
     /// Use <see cref="SetPatchData"/> to change settings
@@ -36,8 +37,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     [SerializeField] private bool fillInaccessible;
 
+    [Header("Debug UI")]
     [SerializeField] private bool DebugUIEnabled = false;
-    
+
     [SerializeField] private bool keepRandomOffset = true;
 
     [SerializeField]
@@ -62,19 +64,28 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         SetPatchData();
     }
 
-    private void SetPatchData()
+    public void SetPatchData()
     {
         // Do we want to fill the inspector?
         // Or do we just have one that can be changed in the inspector for easier adjusting.
         // Then keep all the other values here
-        terrainPatchDataDictionary.Add("sand", new TerrainPatchData(sandScale, sandThreshold));
-        terrainPatchDataDictionary.Add("dirt", new TerrainPatchData(0.12f, 0.42f));
+        if (terrainPatchDataDictionary.Count == 0)
+        {
+            // First time adding patch data
+            terrainPatchDataDictionary["sand"] = new TerrainPatchData(sandScale, sandThreshold);
+            terrainPatchDataDictionary["dirt"] = new TerrainPatchData(0.12f, 0.42f);
+        } else
+        {
+            // only used with the debug ui for updating the values.
+            terrainPatchDataDictionary["sand"].NoiseScale = sandScale;
+            terrainPatchDataDictionary["sand"].Threshold = sandThreshold;
+        }
     }
 
     // Start is called before the first frame update
     void Start()
     {
-        GenerateDefaultTerrainType();
+        GenerateTerrain();
         DebugTerrainGenerator();
     }
 
@@ -98,17 +109,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     public void GenerateTerrain()
     {
-        // No terrain type made yet so we just call the "default" one
-        GenerateDefaultTerrainType();
-    }
-
-    /// <summary>
-    /// Generates the default terrain type.
-    /// </summary>
-    private void GenerateDefaultTerrainType()
-    {
-        // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
-
         // Whether to keep the random offset or not.
         // Code must be here as we need to set random offset once.
         // But it is currently only useful for testing the terrain generator with the debug UI
@@ -124,8 +124,20 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
         }
 
-        // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
         walkableTerrain.Clear();
+
+        // No terrain type made yet so we just call the "default" one
+        GenerateDefaultTerrainType();
+    }
+
+    /// <summary>
+    /// Generates the default terrain type.
+    /// </summary>
+    private void GenerateDefaultTerrainType()
+    {
+        // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
+
+        // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
         GenerateTerrainObstacles();
         GeneratePatches("sand");
         GeneratePatches("dirt");
@@ -234,6 +246,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = true;
                 } else
                 {
+                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "grass"));
+                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = false;
                     walkableTerrain.Add(currentGridPosition);
                 }
             }
