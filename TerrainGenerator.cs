@@ -8,6 +8,8 @@ using UnityEngine.Tilemaps;
 /// </summary>
 public class TerrainGenerator : Singleton<TerrainGenerator>
 {
+    // TODO: rename TerrainPatchData to terrainNoiseSetting and add obstacle setting to it.
+
     // TODO: change the terrainTiles list structure
     // If we want many types of grass tiles do we create a list of lists?
     // Or does the list stay a single list, but instead of inserting Tile into it we create a custom class that when referenced can return multiple asset types
@@ -52,11 +54,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private float randomOffset = 0;
 
+    public List<string> PatchNames { get; set; } = new List<string>();
+
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
     public float ObstacleThreshold { get => obstacleThreshold; set => obstacleThreshold = value; }
     public float SandThreshold { get => sandThreshold; set => sandThreshold = value; }
     public float ObstacleScale { get => obstacleScale; set => obstacleScale = value; }
     public float SandScale { get => sandScale; set => sandScale = value; }
+    internal Dictionary<string, TerrainPatchData> TerrainPatchDataDictionary { get => terrainPatchDataDictionary; set => terrainPatchDataDictionary = value; }
 
     private void Awake()
     {
@@ -69,16 +74,16 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Do we want to fill the inspector?
         // Or do we just have one that can be changed in the inspector for easier adjusting.
         // Then keep all the other values here
-        if (terrainPatchDataDictionary.Count == 0)
+        if (TerrainPatchDataDictionary.Count == 0)
         {
             // First time adding patch data
-            terrainPatchDataDictionary["sand"] = new TerrainPatchData(sandScale, sandThreshold);
-            terrainPatchDataDictionary["dirt"] = new TerrainPatchData(0.12f, 0.42f);
+            TerrainPatchDataDictionary["sand"] = new TerrainPatchData(sandScale, sandThreshold);
+            TerrainPatchDataDictionary["dirt"] = new TerrainPatchData(0.12f, 0.42f);
         } else
         {
             // only used with the debug ui for updating the values.
-            terrainPatchDataDictionary["sand"].NoiseScale = sandScale;
-            terrainPatchDataDictionary["sand"].Threshold = sandThreshold;
+            TerrainPatchDataDictionary["sand"].NoiseScale = sandScale;
+            TerrainPatchDataDictionary["sand"].Threshold = sandThreshold;
         }
     }
 
@@ -118,7 +123,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             randomOffset = UnityEngine.Random.Range(-10000f, 10000f);
 
             // Each patch of terrain must have a different offset, otherwise they would overlap eachother
-            foreach (TerrainPatchData terrainPatch in terrainPatchDataDictionary.Values)
+            foreach (TerrainPatchData terrainPatch in TerrainPatchDataDictionary.Values)
             {
                 terrainPatch.Offset = UnityEngine.Random.Range(-10000f, 10000f);
             }
@@ -163,15 +168,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="terrainPatchDataDictionary"/> to generate patches of tiles
+    /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="TerrainPatchDataDictionary"/> to generate patches of tiles
     /// </summary>
-    /// <param name="terrainPatchName">The key used in <see cref="terrainPatchDataDictionary"/> <br></br> It also has to match the name of the tile asset</param>
+    /// <param name="terrainPatchName">The key used in <see cref="TerrainPatchDataDictionary"/> <br></br> It also has to match the name of the tile asset</param>
     private void GeneratePatches(string terrainPatchName)
     {
         // For phase one the only important part is making the terrain a little more visually interesting.
 
         // Get the terrain data from the dictioanry for the given terrainPatchName
-        TerrainPatchData terrainPatch = terrainPatchDataDictionary[terrainPatchName];
+        TerrainPatchData terrainPatch = TerrainPatchDataDictionary[terrainPatchName];
 
         //Places patches of specified terrain tiles
         foreach (Vector2Int position in walkableTerrain)
@@ -187,6 +192,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == terrainPatchName));
             }
+        }
+
+        if (!PatchNames.Contains(terrainPatchName))
+        {
+            PatchNames.Add(terrainPatchName);
         }
     }
 
