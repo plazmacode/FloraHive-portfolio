@@ -9,13 +9,15 @@ using UnityEngine.UI;
 /// </summary>
 public class TerrainDebugUI : MonoBehaviour
 {
-    // TODO: add obstacle sliders
-    // This is a debug class code is only for quick debug purposes.
+    // TODO: Add reset button
 
+    // This is a debug class code is only for quick debug purposes.
     // As long as this class only references the TerrainGenerator, while no other class is dependent on it. Then their wont be any spaghetti code.
 
+    // Should this class be a singleton?
+
     [SerializeField] private GameObject sliderWithTextPrefab;
-    [SerializeField] private RectTransform patchMenuTransform;
+    [SerializeField] private RectTransform noiseSettingsMenuTransform;
 
     private List<GameObject> slidersWithText = new List<GameObject>();
 
@@ -24,25 +26,30 @@ public class TerrainDebugUI : MonoBehaviour
         GenerateSliders();
     }
 
+    /// <summary>
+    /// Dynamically instantiates sliders for each terrain setting. <see cref="TerrainGenerator.TerrainNoiseSettingsDictionary"/>
+    /// </summary>
     private void GenerateSliders()
     {
-        int currentPatchIndex = 0; // patch index is separate because it increments half the time. Because their are two sliders per patch
+        // Should this method be refactored to be more easily readable/modifiable in the future?
 
-        // Increments twice for each iteration over twice the PatchNames Count
+        int currentSettingsIndex = 0; // setting index is separate because it increments half the time. Because their are two sliders per noise setting
+
+        // Increments twice for each iteration over twice the TerrainNoiseNames Count
         // We create two sliders per iteration
         // We use the index to access sliders from slidersWithText List
         // Two are created for each iteration to handle threshold and scale
-        for (int i = 0; i < TerrainGenerator.Instance.PatchNames.Count * 2; i += 2)
+        for (int i = 0; i < TerrainGenerator.Instance.TerrainNoiseNames.Count * 2; i += 2)
         {
-            // save patch name for easier access
-            string currentPatchName = TerrainGenerator.Instance.PatchNames[currentPatchIndex];
+            // save settings name for easier access
+            string currentSettingsName = TerrainGenerator.Instance.TerrainNoiseNames[currentSettingsIndex];
             int currentIndex = i; // Value must be stored here for the AddListener delegate to work.
-            GameObject thresholdSlider = Instantiate(sliderWithTextPrefab, patchMenuTransform);
-            GameObject scaleSlider = Instantiate(sliderWithTextPrefab, patchMenuTransform);
+            GameObject thresholdSlider = Instantiate(sliderWithTextPrefab, noiseSettingsMenuTransform);
+            GameObject scaleSlider = Instantiate(sliderWithTextPrefab, noiseSettingsMenuTransform);
 
             // Set the initial text
-            thresholdSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentPatchName + " threshold: " + TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].Threshold.ToString();
-            scaleSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentPatchName + " scale: " + TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].NoiseScale.ToString();
+            thresholdSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString();
+            scaleSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " scale: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale.ToString();
 
             // Set the position of the prefab
             RectTransform thresholdTransform = thresholdSlider.GetComponent<RectTransform>();
@@ -52,47 +59,46 @@ public class TerrainDebugUI : MonoBehaviour
             RectTransform scaleTransform = scaleSlider.GetComponent<RectTransform>();
             scaleTransform.localPosition = new Vector3(scaleTransform.localPosition.x, yPosition - 20, scaleTransform.localPosition.z);
 
-            // Set the sliders value and add the onValueChanged to call UpdatePatchData()
-            thresholdSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].Threshold;
-            thresholdSlider.GetComponentInChildren<Slider>().onValueChanged.AddListener(delegate { UpdatePatchData(currentIndex, currentPatchName, "threshold"); });
+            // Set the sliders value and add the onValueChanged to call UpdateTerrainNoiseSettings()
+            thresholdSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold;
+            thresholdSlider.GetComponentInChildren<Slider>().onValueChanged.AddListener(delegate { UpdateTerrainNoiseSettings(currentIndex, currentSettingsName, "threshold"); });
             
-            scaleSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].NoiseScale;
-            scaleSlider.GetComponentInChildren<Slider>().onValueChanged.AddListener(delegate { UpdatePatchData(currentIndex + 1, currentPatchName, "scale"); });
+            scaleSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale;
+            scaleSlider.GetComponentInChildren<Slider>().onValueChanged.AddListener(delegate { UpdateTerrainNoiseSettings(currentIndex + 1, currentSettingsName, "scale"); });
 
             slidersWithText.Add(thresholdSlider);
             slidersWithText.Add(scaleSlider);
-            currentPatchIndex++;
+            currentSettingsIndex++;
         }
     }
 
-    private void UpdatePatchData(int index, string currentPatchName, string setting)
+    /// <summary>
+    /// Takes the index, name of a tile to change the property of a TerrainNoiseSetting
+    /// </summary>
+    /// <param name="index">index of element in the <see cref="slidersWithText"/></param>
+    /// <param name="currentSettingsName">string with the name of the tile</param>
+    /// <param name="propertyName">threshold or scale</param>
+    private void UpdateTerrainNoiseSettings(int index, string currentSettingsName, string propertyName)
     {
         GameObject slider = slidersWithText[index];
-        switch (setting)
+        switch (propertyName)
         {
             case "threshold":
-                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentPatchName + " threshold: " + TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].Threshold.ToString(); // Updates the text
+                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString(); // Updates the text
 
-                TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].Threshold = slider.GetComponentInChildren<Slider>().value; // Updates the Patch Data
+                TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold = slider.GetComponentInChildren<Slider>().value; // Updates the value in the dictionary to the slider value
                 break;
 
             case "scale":
-                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentPatchName + " scale: " + TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].NoiseScale.ToString(); // Updates the text
+                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " scale: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale.ToString(); // Updates the text
 
-                TerrainGenerator.Instance.TerrainPatchDataDictionary[currentPatchName].NoiseScale = slider.GetComponentInChildren<Slider>().value; // Updates the Patch Data
+                TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale = slider.GetComponentInChildren<Slider>().value; // Updates the value in the dictionary to the slider value
                 break;
             default:
                 break;
         }
-        RegenerateTerrain();
 
-
-
-    }
-
-    private void RegenerateTerrain()
-    {
-        //TerrainGenerator.Instance.SetPatchData();
+        // After the properties have been changed the terrain will be generated again.
         TerrainGenerator.Instance.GenerateTerrain();
     }
 }
