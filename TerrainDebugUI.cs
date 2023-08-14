@@ -111,17 +111,16 @@ public class TerrainDebugUI : MonoBehaviour
         {
             TerrainGenerator.Instance.TerrainRandom = new System.Random(seed);
             TerrainGenerator.Instance.TerrainSeed = seed;
-            TerrainGenerator.Instance.GenerateOffsets();
-            TerrainGenerator.Instance.GenerateTerrain();
-        } else
+        }
+        else
         {
             // Convert text such as "amogus" to numbers
             int hash = seedText.GetHashCode(); // Use hash code as a numeric representation
             TerrainGenerator.Instance.TerrainRandom = new System.Random(hash);
             TerrainGenerator.Instance.TerrainSeed = hash;
-            TerrainGenerator.Instance.GenerateOffsets();
-            TerrainGenerator.Instance.GenerateTerrain();
         }
+        TerrainGenerator.Instance.GenerateOffsets();
+        RegenerateTerrain();
     }
 
     /// <summary>
@@ -151,6 +150,12 @@ public class TerrainDebugUI : MonoBehaviour
         }
 
         // After the properties have been changed the terrain will be generated again.
+        RegenerateTerrain();
+    }
+
+    private void RegenerateTerrain()
+    {
         TerrainGenerator.Instance.GenerateTerrain();
+        TerrainGenerator.Instance.RemoveInaccessibleAreas();
     }
 }

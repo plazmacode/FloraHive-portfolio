@@ -157,11 +157,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         GeneratePatches("dirt");
         if (fillInaccessible)
         {
-            // Call more times to remove more holes??? omg
-            for (int i = 0; i < 5; i++)
-            {
-                Remove1x1InaccessibleAreas();
-            }
+            //RemoveInaccessibleAreas();
+            //// Call more times to remove more holes??? omg
+            //for (int i = 0; i < 5; i++)
+            //{
+            //    Remove1x1InaccessibleAreas();
+            //}
         }
     }
 
@@ -245,6 +246,30 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             TileManager.Instance.Tilemap.SetTile((Vector3Int)inaccessiblePositions[i], terrainTiles.Find(x => x.name == "stone"));
             walkableTerrain.Remove(inaccessiblePositions[i]);
         }
+    }
+
+    public void RemoveInaccessibleAreas()
+    {
+        //-420959762
+        Vector2Int checkPosition = PlayerBase.Instance.GridPosition;
+
+        foreach (Vector2Int position in walkableTerrain)
+        {
+            List<Node> waypoints = new List<Node>();
+            waypoints.Add(new Node(checkPosition));
+            waypoints.Add(new Node(position));
+
+            (bool, Stack<Node>) result = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, waypoints);
+            if (result.Item2.Count == 0)
+            {
+                TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == "stone"));
+                TileManager.Instance.TileValues[position].IsPermanentObstacle = true;
+                Debug.Log("Removed hole");
+                TileManager.Instance.ColorTile(position, Color.red);
+            }
+        }
+        TileManager.Instance.ColorTile(checkPosition, Color.blue);
+
     }
 
     private void GenerateTerrainObstacles()
