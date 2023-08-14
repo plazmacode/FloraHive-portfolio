@@ -65,6 +65,19 @@ public class TileManager : Singleton<TileManager>
     }
 
     /// <summary>
+    /// Returns the center of a tiles gridposition as a vector3/worldposition. Used for updating transform.position
+    /// </summary>
+    /// <param name="gridPosition"></param>
+    /// <returns></returns>
+    public Vector3 GetTileWorldCenter(Vector2Int gridPosition)
+    {
+        Vector3 centerPosition = Tilemap.CellToWorld((Vector3Int)gridPosition);
+        centerPosition += new Vector3(0.32f, 0.32f, 0); // hardcoded center point of tiles lol
+        return centerPosition;
+
+    }
+
+    /// <summary>
     /// Used for coloring tiles
     /// </summary>
     /// <param name="position"></param>
