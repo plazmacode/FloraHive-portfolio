@@ -29,6 +29,7 @@ public class TileValue
     public bool IsPermanentObstacle { get; set; } = false;
     public bool HasObstacle { get; set; } = false;
     public bool HasTower { get; set; } = false;
+    public Tower Tower { get; set; };
 
     public TileValue(Vector2Int position, bool isPermanentObstacle = false)
     {
