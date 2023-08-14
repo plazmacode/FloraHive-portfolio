@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -17,6 +18,7 @@ public class TerrainDebugUI : MonoBehaviour
     // Should this class be a singleton?
 
     [SerializeField] private GameObject sliderWithTextPrefab;
+    [SerializeField] private GameObject togglePrefab;
     [SerializeField] private RectTransform noiseSettingsMenuTransform;
 
     private List<GameObject> slidersWithText = new List<GameObject>();
@@ -24,6 +26,23 @@ public class TerrainDebugUI : MonoBehaviour
     private void Start()
     {
         GenerateSliders();
+        GenerateToggles();
+    }
+
+    private void GenerateToggles()
+    {
+        GameObject OffsetToggle = Instantiate(togglePrefab, noiseSettingsMenuTransform);
+        int yPosition = slidersWithText.Count * -20; // Set y position to fit below the sliders
+
+        OffsetToggle.GetComponentInChildren<Text>().text = "Keep Random Offset";
+        OffsetToggle.GetComponent<Toggle>().isOn = TerrainGenerator.Instance.KeepRandomOffset;
+
+        RectTransform offsetToggleTransform = OffsetToggle.GetComponent<RectTransform>();
+        offsetToggleTransform.localPosition = new Vector3(offsetToggleTransform.localPosition.x, yPosition, offsetToggleTransform.localPosition.z);
+
+        OffsetToggle.GetComponent<Toggle>().onValueChanged.AddListener(UpdateKeepRandomOffset);
+
+
     }
 
     /// <summary>
@@ -70,6 +89,11 @@ public class TerrainDebugUI : MonoBehaviour
             slidersWithText.Add(scaleSlider);
             currentSettingsIndex++;
         }
+    }
+
+    private void UpdateKeepRandomOffset(bool offset)
+    {
+        TerrainGenerator.Instance.KeepRandomOffset = offset;
     }
 
     /// <summary>

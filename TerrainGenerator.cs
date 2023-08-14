@@ -66,6 +66,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Stores values used in terrain generation. Used in <see cref="TerrainDebugUI"/>
     /// </summary>
     internal Dictionary<string, TerrainNoiseSettings> TerrainNoiseSettingsDictionary { get => terrainNoiseSettings; set => terrainNoiseSettings = value; }
+    public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
 
     private void Awake()
     {
@@ -116,7 +117,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Whether to keep the random offset or not.
         // Code must be here as we need to set random offset once.
         // But it is currently only useful for testing the terrain generator with the debug UI
-        if (!keepRandomOffset || TerrainNoiseSettingsDictionary["stone"].Offset == 0)
+        if (!KeepRandomOffset || TerrainNoiseSettingsDictionary["stone"].Offset == 0)
         {
             // Each part of the terrain must have a different offset, otherwise they would overlap eachother
             foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainNoiseSettingsDictionary.Values)
