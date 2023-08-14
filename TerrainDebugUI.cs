@@ -19,19 +19,29 @@ public class TerrainDebugUI : MonoBehaviour
 
     [SerializeField] private GameObject sliderWithTextPrefab;
     [SerializeField] private GameObject togglePrefab;
-    [SerializeField] private RectTransform noiseSettingsMenuTransform;
+    [SerializeField] private GameObject inputFieldPrefab;
+    [SerializeField] private RectTransform leftSide;
+    [SerializeField] private RectTransform rightSide;
 
     private List<GameObject> slidersWithText = new List<GameObject>();
 
     private void Start()
     {
         GenerateSliders();
-        GenerateToggles();
+        InstantiateOffsetSlider();
+        InstantiateSeedInput();
     }
 
-    private void GenerateToggles()
+    private void InstantiateSeedInput()
     {
-        GameObject OffsetToggle = Instantiate(togglePrefab, noiseSettingsMenuTransform);
+        GameObject seedInputField = Instantiate(inputFieldPrefab, leftSide);
+        seedInputField.GetComponent<TMP_InputField>().text = TerrainGenerator.Instance.TerrainSeed.ToString();
+        seedInputField.GetComponent<TMP_InputField>().onValueChanged.AddListener(UpdateTerrainSeed);
+    }
+
+    private void InstantiateOffsetSlider()
+    {
+        GameObject OffsetToggle = Instantiate(togglePrefab, rightSide);
         int yPosition = slidersWithText.Count * -20; // Set y position to fit below the sliders
 
         OffsetToggle.GetComponentInChildren<Text>().text = "Keep Random Offset";
@@ -41,8 +51,6 @@ public class TerrainDebugUI : MonoBehaviour
         offsetToggleTransform.localPosition = new Vector3(offsetToggleTransform.localPosition.x, yPosition, offsetToggleTransform.localPosition.z);
 
         OffsetToggle.GetComponent<Toggle>().onValueChanged.AddListener(UpdateKeepRandomOffset);
-
-
     }
 
     /// <summary>
@@ -63,8 +71,8 @@ public class TerrainDebugUI : MonoBehaviour
             // save settings name for easier access
             string currentSettingsName = TerrainGenerator.Instance.TerrainNoiseNames[currentSettingsIndex];
             int currentIndex = i; // Value must be stored here for the AddListener delegate to work.
-            GameObject thresholdSlider = Instantiate(sliderWithTextPrefab, noiseSettingsMenuTransform);
-            GameObject scaleSlider = Instantiate(sliderWithTextPrefab, noiseSettingsMenuTransform);
+            GameObject thresholdSlider = Instantiate(sliderWithTextPrefab, rightSide);
+            GameObject scaleSlider = Instantiate(sliderWithTextPrefab, rightSide);
 
             // Set the initial text
             thresholdSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString();
@@ -94,6 +102,26 @@ public class TerrainDebugUI : MonoBehaviour
     private void UpdateKeepRandomOffset(bool offset)
     {
         TerrainGenerator.Instance.KeepRandomOffset = offset;
+    }
+
+    private void UpdateTerrainSeed(string seedText)
+    {
+        int seed;
+        if (int.TryParse(seedText, out seed))
+        {
+            TerrainGenerator.Instance.TerrainRandom = new System.Random(seed);
+            TerrainGenerator.Instance.TerrainSeed = seed;
+            TerrainGenerator.Instance.GenerateOffsets();
+            TerrainGenerator.Instance.GenerateTerrain();
+        } else
+        {
+            // Convert text such as "amogus" to numbers
+            int hash = seedText.GetHashCode(); // Use hash code as a numeric representation
+            TerrainGenerator.Instance.TerrainRandom = new System.Random(hash);
+            TerrainGenerator.Instance.TerrainSeed = hash;
+            TerrainGenerator.Instance.GenerateOffsets();
+            TerrainGenerator.Instance.GenerateTerrain();
+        }
     }
 
     /// <summary>

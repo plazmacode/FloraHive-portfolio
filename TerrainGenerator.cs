@@ -55,6 +55,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>();
 
+    private System.Random terrainRandom;
+
     /// <summary>
     /// Used with <see cref="TerrainNoiseSettingsDictionary"/>
     /// </summary>
@@ -67,6 +69,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     internal Dictionary<string, TerrainNoiseSettings> TerrainNoiseSettingsDictionary { get => terrainNoiseSettings; set => terrainNoiseSettings = value; }
     public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
+    public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
 
     private void Awake()
     {
@@ -100,11 +103,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (TerrainSeed != 0)
         {
             UnityEngine.Random.InitState(TerrainSeed);
+            TerrainRandom = new System.Random(TerrainSeed);
         }
         else
         {
-            int currentSeed = UnityEngine.Random.Range(0, int.MaxValue);
+            int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             UnityEngine.Random.InitState(currentSeed);
+            TerrainRandom = new System.Random(currentSeed);
+
+            TerrainSeed = currentSeed;
             Debug.Log("Seed: " + currentSeed);
         }
     }
@@ -119,17 +126,22 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // But it is currently only useful for testing the terrain generator with the debug UI
         if (!KeepRandomOffset || TerrainNoiseSettingsDictionary["stone"].Offset == 0)
         {
-            // Each part of the terrain must have a different offset, otherwise they would overlap eachother
-            foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainNoiseSettingsDictionary.Values)
-            {
-                terrainNoiseSettings.Offset = UnityEngine.Random.Range(-10000f, 10000f);
-            }
+            GenerateOffsets();
         }
 
         walkableTerrain.Clear();
 
         // No terrain type made yet so we just call the "default" one
         GenerateDefaultTerrainType();
+    }
+
+    public void GenerateOffsets()
+    {
+        // Each part of the terrain must have a different offset, otherwise they would overlap eachother
+        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainNoiseSettingsDictionary.Values)
+        {
+            terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
+        }
     }
 
     /// <summary>
