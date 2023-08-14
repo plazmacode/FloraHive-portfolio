@@ -1,7 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using UnityEditor.Experimental.GraphView;
 using UnityEngine;
+using UnityEngine.Profiling;
 using UnityEngine.Tilemaps;
 using UnityEngine.UIElements;
 /// <summary>
@@ -38,6 +42,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     private List<Tile> terrainTiles = new List<Tile>();
 
     [SerializeField]
+    [Header("try this seed: -208666135")]
     private int terrainSeed = 0;
 
     [SerializeField] private bool fillInaccessible;
@@ -55,6 +60,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>();
 
+    private System.Random terrainRandom;
+
     /// <summary>
     /// Used with <see cref="TerrainNoiseSettingsDictionary"/>
     /// </summary>
@@ -66,6 +73,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Stores values used in terrain generation. Used in <see cref="TerrainDebugUI"/>
     /// </summary>
     internal Dictionary<string, TerrainNoiseSettings> TerrainNoiseSettingsDictionary { get => terrainNoiseSettings; set => terrainNoiseSettings = value; }
+    public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
+    public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
 
     private void Awake()
     {
@@ -99,11 +108,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (TerrainSeed != 0)
         {
             UnityEngine.Random.InitState(TerrainSeed);
+            TerrainRandom = new System.Random(TerrainSeed);
         }
         else
         {
-            int currentSeed = UnityEngine.Random.Range(0, int.MaxValue);
+            int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             UnityEngine.Random.InitState(currentSeed);
+            TerrainRandom = new System.Random(currentSeed);
+
+            TerrainSeed = currentSeed;
             Debug.Log("Seed: " + currentSeed);
         }
     }
@@ -116,19 +129,24 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Whether to keep the random offset or not.
         // Code must be here as we need to set random offset once.
         // But it is currently only useful for testing the terrain generator with the debug UI
-        if (!keepRandomOffset || TerrainNoiseSettingsDictionary["stone"].Offset == 0)
+        if (!KeepRandomOffset || TerrainNoiseSettingsDictionary["stone"].Offset == 0)
         {
-            // Each part of the terrain must have a different offset, otherwise they would overlap eachother
-            foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainNoiseSettingsDictionary.Values)
-            {
-                terrainNoiseSettings.Offset = UnityEngine.Random.Range(-10000f, 10000f);
-            }
+            GenerateOffsets();
         }
 
         walkableTerrain.Clear();
 
         // No terrain type made yet so we just call the "default" one
         GenerateDefaultTerrainType();
+    }
+
+    public void GenerateOffsets()
+    {
+        // Each part of the terrain must have a different offset, otherwise they would overlap eachother
+        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainNoiseSettingsDictionary.Values)
+        {
+            terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
+        }
     }
 
     /// <summary>
@@ -144,11 +162,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         GeneratePatches("dirt");
         if (fillInaccessible)
         {
-            // Call more times to remove more holes??? omg
-            for (int i = 0; i < 5; i++)
-            {
-                Remove1x1InaccessibleAreas();
-            }
+            //RemoveInaccessibleAreas();
+            //// Call more times to remove more holes??? omg
+            //for (int i = 0; i < 5; i++)
+            //{
+            //    Remove1x1InaccessibleAreas();
+            //}
         }
     }
 
@@ -197,7 +216,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Removes 1x1 Holes
+    /// Removes 1x1 Holes. inaccessible for all 8 sides :(, orthogonal is ofc better but not doable with current AStar code.
     /// </summary>
     private void Remove1x1InaccessibleAreas()
     {
@@ -231,6 +250,67 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             TileManager.Instance.Tilemap.SetTile((Vector3Int)inaccessiblePositions[i], terrainTiles.Find(x => x.name == "stone"));
             walkableTerrain.Remove(inaccessiblePositions[i]);
+        }
+    }
+
+    /// <summary>
+    /// Removes any completly inaccessible area. 
+    /// </summary>
+    public void RemoveInaccessibleAreas()
+    {
+        // Performance drop noticeable only in the Terrain debug UI while using the sliders.
+
+        // Crazy performance increase idea: instead of pathfinding to the base we just pathfind towards the base,
+        // but if we hit a checked position we evaluate current path nodes based on if the hit node is accessible/inaccessible?
+        // IN OTHER WORDS: pathfinding multiple times where if we reach an already evaluated node we copy the evaluation to current path nodes.
+
+        // TEST SEEDS:
+        //-420959762 seed with a single inaccessible area
+        //727759969 seed with an inaccessible area consiting of two tiles
+        //1130050110 seed with multiple inaccessible areas.
+        //779455008 COMPLETLY BLOCKED
+        //-208666135 GOD SEED
+
+        if (fillInaccessible)
+        {
+            Vector2Int checkPosition = PlayerBase.Instance.GridPosition;
+            Node baseNode = Pathfinding.Instance.GetNode(checkPosition);
+
+            List<Vector2Int> unevaluated = new List<Vector2Int>(walkableTerrain);
+            int counter = 0;
+            int totalCount = unevaluated.Count;
+            while (unevaluated.Count > 0 || counter < totalCount)
+            {
+                Vector2Int current = unevaluated.Last();
+                unevaluated.Remove(unevaluated.Last());
+                if (current == checkPosition)
+                {
+                    // If we dont skip the base position then we path from start to goal returning a null path.
+                    // Which blocks the base, making the game very easy?
+                    continue;
+                }
+                Node walkableTerrainNode = Pathfinding.Instance.GetNode(current);
+
+                // We are calling AStar here maybe this is bad?
+                // CheckPath cannot be used as it uses GetWaypointsPath, which requires at least 3 waypoints
+                Stack<Node> result = AStar.Instance.GetPath(baseNode, walkableTerrainNode, WaveManager.Instance.FilteredNodes, WaveManager.Instance.BlockedNodes);
+
+                if (result == null)
+                {
+                    TileManager.Instance.Tilemap.SetTile((Vector3Int)current, terrainTiles.Find(x => x.name == "stone"));
+                    TileManager.Instance.TileValues[current].IsPermanentObstacle = true;
+                } else
+                {
+                    // Might improve performance
+                    // Goes from ~250 calls (max) walkableTerrain Count
+                    // To ~130 calls
+                    foreach (Node node in result)
+                    {
+                        unevaluated.Remove(node.GridPosition);
+                    }
+                }
+                counter++;
+            }
         }
     }
 
