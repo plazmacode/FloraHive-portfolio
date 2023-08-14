@@ -1,7 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using UnityEditor.Experimental.GraphView;
 using UnityEngine;
+using UnityEngine.Profiling;
 using UnityEngine.Tilemaps;
 using UnityEngine.UIElements;
 /// <summary>
@@ -38,6 +42,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     private List<Tile> terrainTiles = new List<Tile>();
 
     [SerializeField]
+    [Header("try this seed: -208666135")]
     private int terrainSeed = 0;
 
     [SerializeField] private bool fillInaccessible;
@@ -211,7 +216,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Removes 1x1 Holes
+    /// Removes 1x1 Holes. inaccessible for all 8 sides :(, orthogonal is ofc better but not doable with current AStar code.
     /// </summary>
     private void Remove1x1InaccessibleAreas()
     {
@@ -248,28 +253,65 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
+    /// <summary>
+    /// Removes any completly inaccessible area. 
+    /// </summary>
     public void RemoveInaccessibleAreas()
     {
-        //-420959762
-        Vector2Int checkPosition = PlayerBase.Instance.GridPosition;
+        // Performance drop noticeable only in the Terrain debug UI while using the sliders.
 
-        foreach (Vector2Int position in walkableTerrain)
+        // Crazy performance increase idea: instead of pathfinding to the base we just pathfind towards the base,
+        // but if we hit a checked position we evaluate current path nodes based on if the hit node is accessible/inaccessible?
+        // IN OTHER WORDS: pathfinding multiple times where if we reach an already evaluated node we copy the evaluation to current path nodes.
+
+        // TEST SEEDS:
+        //-420959762 seed with a single inaccessible area
+        //727759969 seed with an inaccessible area consiting of two tiles
+        //1130050110 seed with multiple inaccessible areas.
+        //779455008 COMPLETLY BLOCKED
+        //-208666135 GOD SEED
+
+        if (fillInaccessible)
         {
-            List<Node> waypoints = new List<Node>();
-            waypoints.Add(new Node(checkPosition));
-            waypoints.Add(new Node(position));
+            Vector2Int checkPosition = PlayerBase.Instance.GridPosition;
+            Node baseNode = Pathfinding.Instance.GetNode(checkPosition);
 
-            (bool, Stack<Node>) result = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, waypoints);
-            if (result.Item2.Count == 0)
+            List<Vector2Int> unevaluated = new List<Vector2Int>(walkableTerrain);
+            int counter = 0;
+            int totalCount = unevaluated.Count;
+            while (unevaluated.Count > 0 || counter < totalCount)
             {
-                TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == "stone"));
-                TileManager.Instance.TileValues[position].IsPermanentObstacle = true;
-                Debug.Log("Removed hole");
-                TileManager.Instance.ColorTile(position, Color.red);
+                Vector2Int current = unevaluated.Last();
+                unevaluated.Remove(unevaluated.Last());
+                if (current == checkPosition)
+                {
+                    // If we dont skip the base position then we path from start to goal returning a null path.
+                    // Which blocks the base, making the game very easy?
+                    continue;
+                }
+                Node walkableTerrainNode = Pathfinding.Instance.GetNode(current);
+
+                // We are calling AStar here maybe this is bad?
+                // CheckPath cannot be used as it uses GetWaypointsPath, which requires at least 3 waypoints
+                Stack<Node> result = AStar.Instance.GetPath(baseNode, walkableTerrainNode, WaveManager.Instance.FilteredNodes, WaveManager.Instance.BlockedNodes);
+
+                if (result == null)
+                {
+                    TileManager.Instance.Tilemap.SetTile((Vector3Int)current, terrainTiles.Find(x => x.name == "stone"));
+                    TileManager.Instance.TileValues[current].IsPermanentObstacle = true;
+                } else
+                {
+                    // Might improve performance
+                    // Goes from ~250 calls (max) walkableTerrain Count
+                    // To ~130 calls
+                    foreach (Node node in result)
+                    {
+                        unevaluated.Remove(node.GridPosition);
+                    }
+                }
+                counter++;
             }
         }
-        TileManager.Instance.ColorTile(checkPosition, Color.blue);
-
     }
 
     private void GenerateTerrainObstacles()
