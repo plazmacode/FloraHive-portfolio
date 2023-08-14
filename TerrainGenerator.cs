@@ -89,7 +89,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     // Start is called before the first frame update
     void Start()
     {
-        Debug.Log("Terrain gene start");
         GenerateTerrain();
         DebugTerrainGenerator();
     }
