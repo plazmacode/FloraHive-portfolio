@@ -279,7 +279,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             List<Vector2Int> unevaluated = new List<Vector2Int>(walkableTerrain);
             int counter = 0;
             int totalCount = unevaluated.Count;
-            while (unevaluated.Count > 0 || counter < totalCount)
+            while (unevaluated.Count > 0 && counter < totalCount)
             {
                 Vector2Int current = unevaluated.Last();
                 unevaluated.Remove(unevaluated.Last());
