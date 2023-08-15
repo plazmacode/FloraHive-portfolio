@@ -112,13 +112,18 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
         else
         {
-            int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
-            UnityEngine.Random.InitState(currentSeed);
-            TerrainRandom = new System.Random(currentSeed);
-
-            TerrainSeed = currentSeed;
-            Debug.Log("Seed: " + currentSeed);
+            GenerateRandomSeed();
         }
+    }
+
+    private void GenerateRandomSeed()
+    {
+        int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
+        UnityEngine.Random.InitState(currentSeed);
+        TerrainRandom = new System.Random(currentSeed);
+
+        TerrainSeed = currentSeed;
+        Debug.Log("Seed: " + currentSeed);
     }
 
     /// <summary>
@@ -256,7 +261,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Removes any completly inaccessible area. 
     /// </summary>
-    public void RemoveInaccessibleAreas()
+    public void RemoveInaccessibleAreas(float maxRemovedBeforeRegenerate = 0.5f, bool regenerateOnBadSeed = true)
     {
         // Performance drop noticeable only in the Terrain debug UI while using the sliders.
 
@@ -265,18 +270,19 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // IN OTHER WORDS: pathfinding multiple times where if we reach an already evaluated node we copy the evaluation to current path nodes.
 
         // TEST SEEDS:
-        //-420959762 seed with a single inaccessible area
-        //727759969 seed with an inaccessible area consiting of two tiles
-        //1130050110 seed with multiple inaccessible areas.
-        //779455008 COMPLETLY BLOCKED
-        //-208666135 GOD SEED
+        //959029975
 
         if (fillInaccessible)
         {
+            // Get base node
             Vector2Int checkPosition = PlayerBase.Instance.GridPosition;
             Node baseNode = Pathfinding.Instance.GetNode(checkPosition);
 
+            // copy of walkableTerrain so we can modify the list during while loop.
             List<Vector2Int> unevaluated = new List<Vector2Int>(walkableTerrain);
+
+            List<Vector2Int> inaccessibleNodes = new List<Vector2Int>();
+
             int counter = 0;
             int totalCount = unevaluated.Count;
             while (unevaluated.Count > 0 && counter < totalCount)
@@ -297,8 +303,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                 if (result == null)
                 {
-                    TileManager.Instance.Tilemap.SetTile((Vector3Int)current, terrainTiles.Find(x => x.name == "stone"));
-                    TileManager.Instance.TileValues[current].IsPermanentObstacle = true;
+                    inaccessibleNodes.Add(current);
                 } else
                 {
                     // Might improve performance
@@ -310,6 +315,22 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     }
                 }
                 counter++;
+            }
+
+            // If more than maxRemovedBeforeRegenerate % then regenerate seed 
+
+            if (regenerateOnBadSeed && inaccessibleNodes.Count / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
+            {
+                GenerateRandomSeed();
+                RegenerateTerrain();
+            }
+            else
+            {
+                for (int i = 0; i < inaccessibleNodes.Count; i++)
+                {
+                    TileManager.Instance.Tilemap.SetTile((Vector3Int)inaccessibleNodes[i], terrainTiles.Find(x => x.name == "stone"));
+                    TileManager.Instance.TileValues[inaccessibleNodes[i]].IsPermanentObstacle = true;
+                }
             }
         }
     }
