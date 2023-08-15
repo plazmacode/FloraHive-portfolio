@@ -390,7 +390,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         LevelManager.Instance.SpawnBase();
 
         // TEMPORARY:
-        PathVisualizer.Instance.AddVisualizer(WaveManager.Instance.EnemyPath);
+        PathVisualizer.Instance.AddVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.TestWaypoints);
         PathVisualizer.Instance.ColorPathTiles(WaveManager.Instance.EnemyPath, WaveManager.Instance.TestWaypoints);
     }
 }
