@@ -162,18 +162,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
 
         // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
-        GenerateTerrainObstacles();
+        GenerateTerrainObstacles("stone");
         GeneratePatches("sand");
         GeneratePatches("dirt");
-        if (fillInaccessible)
-        {
-            //RemoveInaccessibleAreas();
-            //// Call more times to remove more holes??? omg
-            //for (int i = 0; i < 5; i++)
-            //{
-            //    Remove1x1InaccessibleAreas();
-            //}
-        }
     }
 
     /// <summary>
@@ -335,7 +326,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
-    private void GenerateTerrainObstacles()
+    private void GenerateTerrainObstacles(string obstacleName)
     {
         for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
         {
@@ -344,7 +335,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
                 Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
 
-                TerrainNoiseSettings stoneSettings = TerrainNoiseSettingsDictionary["stone"];
+                TerrainNoiseSettings stoneSettings = TerrainNoiseSettingsDictionary[obstacleName];
 
 
                 float perlinValue = Mathf.PerlinNoise(
@@ -354,7 +345,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                 if (perlinValue >= stoneSettings.Threshold)
                 {
-                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "stone"));
+                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == obstacleName));
                     TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = true;
                 }
                 else
