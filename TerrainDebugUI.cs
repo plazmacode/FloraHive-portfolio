@@ -153,9 +153,11 @@ public class TerrainDebugUI : MonoBehaviour
         RegenerateTerrain();
     }
 
+    /// <summary>
+    /// Rengerates the terrain and creates a new path.
+    /// </summary>
     private void RegenerateTerrain()
     {
-        TerrainGenerator.Instance.GenerateTerrain();
-        TerrainGenerator.Instance.RemoveInaccessibleAreas();
+        TerrainGenerator.Instance.RegenerateTerrain();
     }
 }

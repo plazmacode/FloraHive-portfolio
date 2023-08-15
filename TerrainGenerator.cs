@@ -349,6 +349,38 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             TerrainNoiseNames.Add("stone");
         }
     }
+
+    public void RegenerateTerrain()
+    {
+        // Clear tiles, nodes and initialize agian
+        TileManager.Instance.ResetTilemap();
+
+        PathVisualizer.Instance.ClearAllVisualizers();
+
+        // Generate new terrain
+        GenerateTerrain();
+
+        // The temporary sections below will be combined to a method inside WaveManager.
+
+        // TEMPORARY: clears path variables and fixes NodesFilter
+        // Nodes filter is bugged without setting IsPermanentObstacle = false
+        // This is because the FilterNode is at vector(0.0) when a terrain is regenerated their is a chance that a permanent obstacle is at (0.0).
+        // The permanent obstacle would then overwrite the IsPermanentObstacle to true. Which would flip the way FilteredNodes is calcualted inside TestGenerateWaypoints()
+        WaveManager.Instance.TestWaypoints.Clear();
+        WaveManager.Instance.AllowedNodesFilterEnemy[0].Tile.IsPermanentObstacle = false;
+
+        // TEMPORARY: Create new path.
+        // This should be replaced with a call to WaveManager to create a new Path for the waves, and reinitializing the path settings.
+        WaveManager.Instance.TestGenerateWaypoints();
+        WaveManager.Instance.CheckExistingPath();
+
+        // TEMPORARY: SpawnBase with new path used to find base location
+        LevelManager.Instance.SpawnBase();
+
+        // TEMPORARY:
+        PathVisualizer.Instance.AddVisualizer(WaveManager.Instance.EnemyPath);
+        PathVisualizer.Instance.ColorPathTiles(WaveManager.Instance.EnemyPath, WaveManager.Instance.TestWaypoints);
+    }
 }
 
 /// <summary>

@@ -25,6 +25,17 @@ public class TileManager : Singleton<TileManager>
         InitializeTileMap();
         //TestTileMap();
     }
+    
+    /// <summary>
+    /// Clears the tilemap and and initializes it again.
+    /// </summary>
+    public void ResetTilemap()
+    {
+        Tilemap.ClearAllTiles();
+        TileValues.Clear();
+        Pathfinding.Instance.AllNodes.Clear();
+        InitializeTileMap();
+    }
 
     /// <summary>
     /// Colors the playable tiles in red and the tilelimits corners in blue
@@ -46,7 +57,7 @@ public class TileManager : Singleton<TileManager>
     /// Creates nodes and tileValues.
     /// changing of tileValues and nodes happens under terrain generation.
     /// </summary>
-    private void InitializeTileMap()
+    public void InitializeTileMap()
     {
         // TileLimits contains two positions for the top left and bottom right corner of the playable area
         // The nested for loop uses the tileLimits two positions to create every tile in the playable area
