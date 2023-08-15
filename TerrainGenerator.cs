@@ -42,7 +42,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     private List<Tile> terrainTiles = new List<Tile>();
 
     [SerializeField]
-    [Header("try this seed: -208666135")]
     private int terrainSeed = 0;
 
     [SerializeField] private bool fillInaccessible;
