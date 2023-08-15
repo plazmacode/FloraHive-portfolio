@@ -319,7 +319,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
             // If more than maxRemovedBeforeRegenerate % then regenerate seed 
 
-            if (regenerateOnBadSeed && inaccessibleNodes.Count / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
+            if (regenerateOnBadSeed && (float)inaccessibleNodes.Count / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
             {
                 GenerateRandomSeed();
                 RegenerateTerrain();
