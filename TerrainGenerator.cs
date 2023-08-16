@@ -289,7 +289,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                 // We are calling AStar here maybe this is bad?
                 // CheckPath cannot be used as it uses GetWaypointsPath, which requires at least 3 waypoints
-                Stack<Node> result = AStar.Instance.GetPath(baseNode, walkableTerrainNode, WaveManager.Instance.EnemyFilteredNodes, WaveManager.Instance.EnemyBlockedNodes);
+                List<Node> result = AStar.Instance.GetPath(baseNode, walkableTerrainNode, WaveManager.Instance.EnemyFilteredNodes, WaveManager.Instance.EnemyBlockedNodes);
 
                 if (result == null)
                 {
