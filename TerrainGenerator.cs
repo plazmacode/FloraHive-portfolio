@@ -383,6 +383,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 TileObject tileObject = Instantiate(tileObjects.Find(x => x.name == tileObjectName), transform);
                 tileObject.transform.position = tileValue.WorldPosition;
+                tileObject.GetComponent<SpriteRenderer>().sortingOrder = -tileValue.GridPosition.y - TileManager.Instance.TileLimits[1].y +1;
                 // TODO: add TileObject reference on TileValue and set it here.
             }
         }
