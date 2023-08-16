@@ -15,8 +15,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 {
     // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
 
-    // TODO: Add options for changing seed or Keep Random Offset
-
     // TODO: change the terrainTiles list structure
     // If we want many types of grass tiles do we create a list of lists?
     // Or does the list stay a single list, but instead of inserting Tile into it we create a custom class that when referenced can return multiple asset types
