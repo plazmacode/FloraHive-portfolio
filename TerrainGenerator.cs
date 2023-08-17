@@ -31,11 +31,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     private Dictionary<string, TerrainNoiseSettings> terrainNoiseSettings = new Dictionary<string, TerrainNoiseSettings>();
 
-    [SerializeField] private float obstacleThreshold = 0.57f;
+    [SerializeField] private float forestThreshold = 0.57f;
 
     [SerializeField] private float sandThreshold = 0.42f;
 
-    [SerializeField] private float obstacleScale = 0.57f;
+    [SerializeField] private float forestScale = 0.57f;
 
     [SerializeField] private float sandScale = 0.13f;
 
@@ -66,6 +66,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>();
 
+    private Dictionary<string, List<Vector2Int>> obstacleTerrain = new Dictionary<string, List<Vector2Int>>();
+
     private System.Random terrainRandom;
 
     /// <summary>
@@ -95,9 +97,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Then keep all the other values here
         if (TerrainNoiseSettingsDictionary.Count == 0)
         {
-            TerrainNoiseSettingsDictionary["forestObject"] = new TerrainNoiseSettings(obstacleScale, obstacleThreshold);
+            TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, "grass");
+            TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, "stone");
             TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold);
             TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.12f, 0.42f);
+            TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.1f, 0.38f);
         }
     }
 
@@ -129,7 +133,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TerrainRandom = new System.Random(currentSeed);
 
         TerrainSeed = currentSeed;
-        Debug.Log("Seed: " + currentSeed);
+        Debug.Log("Seed: " + currentSeed); // The reason it logs a new seed is because it got a blocked terrain, where the base is stuck.
     }
 
     /// <summary>
@@ -147,6 +151,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
         walkableTerrain.Clear();
+        obstacleTerrain.Clear();
 
         // No terrain type made yet so we just call the "default" one
         GenerateDefaultTerrainType();
@@ -173,15 +178,21 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         PlaceDefaultGroundTile("grass");
         GeneratePatches("sand");
         GeneratePatches("dirt");
+        GeneratePatches("stone");
 
 
         // OBSTACLES
         TileValue forestObjectTile = new TileValue(Vector2Int.zero, true);
         forestObjectTile.HasObstacle = true;
-        GenerateTileObjectGround("forestObject", forestObjectTile);
+
+        TileValue mountainTile = new TileValue(Vector2Int.zero, true);
+        mountainTile.HasObstacle = true;
+
+        GenerateTileObjectGround("ForestObject", forestObjectTile);
+        GenerateTileObjectGround("MountainObject", mountainTile);
 
         // OBJECT TILES
-        GenerateObjectTiles("forestObject", "ForestObject");
+        GenerateObjectTiles();
     }
 
     private void PlaceDefaultGroundTile(string groundTileName)
@@ -354,11 +365,13 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Used to generate the ground which changes the tilevalues to match the tileobjects intended behaviour
+    /// Generates tileobjects ONLY on correct ground tile
     /// </summary>
     /// <param name="obstacleName"></param>
     private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings)
     {
+        List<Vector2Int> obstacles = new List<Vector2Int>();
+
         for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
         {
             for (int y = TileManager.Instance.TileLimits[0].y; y >= TileManager.Instance.TileLimits[1].y; y--)
@@ -366,23 +379,25 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
                 Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
 
-                TerrainNoiseSettings forestSettings = TerrainNoiseSettingsDictionary[obstacleName];
+                TerrainNoiseSettings TileObjectSetting = TerrainNoiseSettingsDictionary[obstacleName];
 
 
                 float perlinValue = Mathf.PerlinNoise(
-                    (currentGridPosition.x + forestSettings.Offset) * forestSettings.NoiseScale,
-                    (currentGridPosition.y + forestSettings.Offset) * forestSettings.NoiseScale
+                    (currentGridPosition.x + TileObjectSetting.Offset) * TileObjectSetting.NoiseScale,
+                    (currentGridPosition.y + TileObjectSetting.Offset) * TileObjectSetting.NoiseScale
                 );
 
-                if (perlinValue >= forestSettings.Threshold)
+                if (perlinValue >= TileObjectSetting.Threshold && TileManager.Instance.Tilemap.GetTile(tileMapPosition).name == TileObjectSetting.ObstacleGroundName)
                 {
-                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == obstacleName));
+                    //TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == obstacleName));
                     TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
                     TileManager.Instance.TileValues[currentGridPosition].HasObstacle = obstacleSettings.HasObstacle;
                     walkableTerrain.Remove(currentGridPosition);
+                    obstacles.Add(currentGridPosition);
                 }
             }
         }
+        obstacleTerrain.Add(obstacleName, obstacles);
         if (!TerrainNoiseNames.Contains(obstacleName))
         {
             TerrainNoiseNames.Add(obstacleName);
@@ -394,16 +409,18 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     /// <param name="tileName"></param>
     /// <param name="tileObjectName"></param>
-    private void GenerateObjectTiles(string tileName, string tileObjectName)
+    private void GenerateObjectTiles()
     {
-        foreach (TileValue tileValue in TileManager.Instance.TileValues.Values)
+        foreach (string obstacleName in obstacleTerrain.Keys)
         {
-            if (TileManager.Instance.Tilemap.GetTile((Vector3Int)tileValue.GridPosition).name == tileName)
+            for (int i = 0; i < obstacleTerrain[obstacleName].Count; i++)
             {
-                TileObject tileObject = Instantiate(tileObjects.Find(x => x.name == tileObjectName), transform);
-                tileObject.transform.position = tileValue.WorldPosition;
-                tileObject.GetComponent<SpriteRenderer>().sortingOrder = -tileValue.GridPosition.y - TileManager.Instance.TileLimits[1].y + 1;
-                // TODO: add TileObject reference on TileValue and set it here.
+                TileObject tileObject = Instantiate(tileObjects.Find(x => x.name == obstacleName), transform);
+
+                // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
+                tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(obstacleTerrain[obstacleName][i]);
+
+                tileObject.GetComponent<SpriteRenderer>().sortingOrder = -obstacleTerrain[obstacleName][i].y - TileManager.Instance.TileLimits[1].y + 1;
             }
         }
     }
@@ -447,9 +464,18 @@ class TerrainNoiseSettings
     public float NoiseScale { get; set; } = 1.0f;
     public float Threshold { get; set; } = 1.0f;
     public float Offset { get; set; } = 0;
-    public TerrainNoiseSettings(float scale, float threshold)
+    public string ObstacleGroundName { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="scale"></param>
+    /// <param name="threshold"></param>
+    /// <param name="obstacleGroundName">Name of the ground tile a tileObject can be on. eg forest on grass</param>
+    public TerrainNoiseSettings(float scale, float threshold, string obstacleGroundName = null)
     {
         NoiseScale = scale;
         Threshold = threshold;
+        ObstacleGroundName = obstacleGroundName;
     }
 }
