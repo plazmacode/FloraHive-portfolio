@@ -14,9 +14,15 @@ using UnityEngine.UIElements;
 /// </summary>
 public class TerrainGenerator : Singleton<TerrainGenerator>
 {
+    // TODO: Add List<string> instead of string of ground name for terrainNoiseSettings when generating TileObjects.
+    // In other words let it place forests on multiple types of grass.
+
     // TODO: Separate tileObject placement to new script
 
     // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
+
+    // TODO: Change TerrainNoiseSettings class to allow different noise settings based on Terrain type chosen.
+    // Intention is to have more than the GenerateDefaultTerrainType() which use different noiseSettingsSettingsSettingsSettings ? Settings?
 
     // TODO: change the terrainTiles list structure
     // If we want many types of grass tiles do we create a list of lists?
@@ -39,19 +45,22 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     [SerializeField] private float sandScale = 0.13f;
 
+    /// <summary>
+    /// List of tile assets used as ground of terrain
+    /// </summary>
     [SerializeField]
     private List<Tile> terrainTiles = new List<Tile>();
 
-
+    /// <summary>
+    /// List of GameObjects placed on top of ground terrain. eg. forests, mountains
+    /// </summary>
     [SerializeField]
     private List<TileObject> tileObjects = new List<TileObject>();
-
-    private List<TileObject> sceneTileObjects = new List<TileObject>();
 
     [SerializeField]
     private int terrainSeed = 0;
 
-    [SerializeField] private bool fillInaccessible;
+    [SerializeField] private bool fillInaccessibleAreas;
 
     [Header("Debug UI")]
     [SerializeField] private bool DebugUIEnabled = false;
@@ -64,10 +73,19 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField]
     private GameObject canvasesGameObject;
 
+    /// <summary>
+    /// walkableTerrain list has become unnecessary, but might be useful again later
+    /// </summary>
     private HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>();
 
+    /// <summary>
+    /// Used to store positions of TileObjects grouped by the name of the TileObject.
+    /// </summary>
     private Dictionary<string, List<Vector2Int>> obstacleTerrain = new Dictionary<string, List<Vector2Int>>();
 
+    /// <summary>
+    /// System Random to enable changing seed during runtime. Cannot do this with UnityEngine.Random
+    /// </summary>
     private System.Random terrainRandom;
 
     /// <summary>
@@ -90,11 +108,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         SetupTerrainNoiseSettings();
     }
 
+    /// <summary>
+    /// Used to give save different noise settings for different sprites.
+    /// </summary>
     public void SetupTerrainNoiseSettings()
     {
-        // Do we want to fill the inspector?
-        // Or do we just have one that can be changed in the inspector for easier adjusting.
-        // Then keep all the other values here
         if (TerrainNoiseSettingsDictionary.Count == 0)
         {
             TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, "grass");
@@ -105,13 +123,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
-    // Start is called before the first frame update
     void Start()
     {
         GenerateTerrain();
         DebugTerrainGenerator();
     }
 
+    /// <summary>
+    /// Generates a random seed if seed is 0 in Inspector. Make sure to check Debug Controller as it overrides this class.
+    /// </summary>
     private void InitializeSeed()
     {
         // UnityEngine Random class' seed can only be set at start.
@@ -137,7 +157,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Calls a specified terrain type.
+    /// Generates the terrain, parameters for different types to be added later.
     /// </summary>
     public void GenerateTerrain()
     {
@@ -195,6 +215,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         GenerateObjectTiles();
     }
 
+    /// <summary>
+    /// Used to fill entire map with the default terrain type, such as grass
+    /// </summary>
+    /// <param name="groundTileName"></param>
     private void PlaceDefaultGroundTile(string groundTileName)
     {
         foreach (Vector2Int position in walkableTerrain)
@@ -221,6 +245,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     private void GeneratePatches(string terrainSettingName)
     {
         // For phase one the only important part is making the terrain a little more visually interesting.
+        // But patches could be used to change TerrainValues
 
         // Get the terrain data from the dictioanry for the given terrainPatchName
         TerrainNoiseSettings terrainNoiseSettings = TerrainNoiseSettingsDictionary[terrainSettingName];
@@ -253,7 +278,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     private void Remove1x1InaccessibleAreas()
     {
-        // A more advanced method of removing any inaccessible areas is required later
 
         // TODO: remove this once walkable nodes/ non obstacle nodes have been saved in the Pathfinding class as a dictionary for easier use later.
         List<Node> filter = new List<Node>();
@@ -261,6 +285,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         grassFilterNode.Tile.IsPermanentObstacle = false; // Makes the filter target anything that is not a obstacle tile. Because only obstacle tiles have this property set to true.
         filter.Add(grassFilterNode);
         Dictionary<Vector2Int, Node> walkableNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, filter);
+
+        // TEST REPLACEMENT FIRST:
+        //Dictionary<Vector2Int, Node> walkableNodes = WaveManager.Instance.EnemyFilteredNodes;
+
 
         // List used to fill inaccessible positions after all walkable terrain has been checked.
         List<Vector2Int> inaccessiblePositions = new List<Vector2Int>();
@@ -287,7 +315,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Removes any completly inaccessible area. 
+    /// Removes any completly inaccessible area. Calls terrain regeneration on bad seeds
     /// </summary>
     public void RemoveInaccessibleAreas(float maxRemovedBeforeRegenerate = 0.5f, bool regenerateOnBadSeed = true)
     {
@@ -297,10 +325,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // but if we hit a checked position we evaluate current path nodes based on if the hit node is accessible/inaccessible?
         // IN OTHER WORDS: pathfinding multiple times where if we reach an already evaluated node we copy the evaluation to current path nodes.
 
-        // TEST SEEDS:
+        // TEST SEEDS, might change over time:
         //959029975
 
-        if (fillInaccessible)
+        if (fillInaccessibleAreas)
         {
             // Get base node
             Vector2Int checkPosition = PlayerBase.Instance.GridPosition;
@@ -350,6 +378,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
             if (regenerateOnBadSeed && (float)inaccessibleNodes.Count / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
             {
+                Debug.Log("Seed Blocked. Generating new Seed. TODO: Use a new base position first in the future.");
                 GenerateRandomSeed();
                 RegenerateTerrain();
             }
@@ -365,11 +394,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Generates tileobjects ONLY on correct ground tile
+    /// Changes TileValues to match obstacle settings and adds positions to ObstacleTerrain[obstacleName]
     /// </summary>
     /// <param name="obstacleName"></param>
     private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings)
     {
+        // List to add positions of obstacles to.
         List<Vector2Int> obstacles = new List<Vector2Int>();
 
         for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
@@ -387,17 +417,22 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     (currentGridPosition.y + TileObjectSetting.Offset) * TileObjectSetting.NoiseScale
                 );
 
+                // If noise above threshold and ground name matches TileObjects required ground name
                 if (perlinValue >= TileObjectSetting.Threshold && TileManager.Instance.Tilemap.GetTile(tileMapPosition).name == TileObjectSetting.ObstacleGroundName)
                 {
-                    //TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == obstacleName));
+                    // Update TileValue to match obstacle setting
                     TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
                     TileManager.Instance.TileValues[currentGridPosition].HasObstacle = obstacleSettings.HasObstacle;
+
                     walkableTerrain.Remove(currentGridPosition);
                     obstacles.Add(currentGridPosition);
                 }
             }
         }
+
         obstacleTerrain.Add(obstacleName, obstacles);
+
+        // TODO: Check if this is still called/needed
         if (!TerrainNoiseNames.Contains(obstacleName))
         {
             TerrainNoiseNames.Add(obstacleName);
@@ -405,7 +440,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Find tiles in the tilemap and instantiate a tileObject in that position.
+    /// Instantiates obstacles on positions in ObstacleTerrain Dictionary
     /// </summary>
     /// <param name="tileName"></param>
     /// <param name="tileObjectName"></param>
@@ -425,6 +460,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
+    /// <summary>
+    /// Destroys ObjectTiles by removing all children on this gameObject.
+    /// </summary>
     private void DestroyObjectTiles()
     {
         // Remove all children of this gameobject (only ObjectTiles should be here, unless we wanna keep them somewhere else)
@@ -438,6 +476,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
+    /// <summary>
+    /// Resets many variables and calls GenerateTerrain(). Usually change the seed before regenerating terain.
+    /// </summary>
     public void RegenerateTerrain()
     {
         // Move spawner insteading making a new one
