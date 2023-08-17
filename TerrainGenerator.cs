@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.Profiling;
+using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UnityEngine.UIElements;
 /// <summary>
@@ -13,6 +14,10 @@ using UnityEngine.UIElements;
 /// </summary>
 public class TerrainGenerator : Singleton<TerrainGenerator>
 {
+    // TODO: Separate tileObject placement to new script
+
+    // Generate only surface in first step, generate obstacles after patches.
+
     // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
 
     // TODO: change the terrainTiles list structure
@@ -404,36 +409,19 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     public void RegenerateTerrain()
     {
+        // Move spawner insteading making a new one
+
         // Clear tiles, nodes and initialize agian
         TileManager.Instance.ResetTilemap();
 
         PathVisualizer.Instance.ClearAllVisualizers();
 
         DestroyObjectTiles();
-        
+
         // Generate new terrain
         GenerateTerrain();
 
-        // The temporary sections below will be combined to a method inside WaveManager.
-
-        // TEMPORARY: clears path variables and fixes NodesFilter
-        // Nodes filter is bugged without setting IsPermanentObstacle = false
-        // This is because the FilterNode is at vector(0.0) when a terrain is regenerated their is a chance that a permanent obstacle is at (0.0).
-        // The permanent obstacle would then overwrite the IsPermanentObstacle to true. Which would flip the way FilteredNodes is calcualted inside TestGenerateWaypoints()
-        WaveManager.Instance.TestWaypoints.Clear();
-        WaveManager.Instance.AllowedNodesFilterEnemy[0].Tile.IsPermanentObstacle = false;
-
-        // TEMPORARY: Create new path.
-        // This should be replaced with a call to WaveManager to create a new Path for the waves, and reinitializing the path settings.
-        WaveManager.Instance.TestGenerateWaypoints();
-        WaveManager.Instance.CheckExistingPath();
-
-        // TEMPORARY: SpawnBase with new path used to find base location
-        LevelManager.Instance.SpawnBase();
-
-        // TEMPORARY:
-        PathVisualizer.Instance.AddVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.TestWaypoints);
-        PathVisualizer.Instance.ColorPathTiles(WaveManager.Instance.EnemyPath, WaveManager.Instance.TestWaypoints);
+        WaveManager.Instance.GeneratePath(true);
     }
 }
 
