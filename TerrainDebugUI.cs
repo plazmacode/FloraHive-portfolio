@@ -10,6 +10,8 @@ using UnityEngine.UI;
 /// </summary>
 public class TerrainDebugUI : MonoBehaviour
 {
+    // TODO: Fix Error when no path can be generated when the settings are unusable for paths.
+
     // TODO: Add reset button
 
     // This is a debug class code is only for quick debug purposes.

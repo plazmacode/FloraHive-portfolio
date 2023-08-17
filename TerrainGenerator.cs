@@ -16,8 +16,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 {
     // TODO: Separate tileObject placement to new script
 
-    // Generate only surface in first step, generate obstacles after patches.
-
     // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
 
     // TODO: change the terrainTiles list structure
@@ -147,6 +145,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             GenerateOffsets();
         }
 
+        // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
         walkableTerrain.Clear();
 
         // No terrain type made yet so we just call the "default" one
@@ -169,11 +168,28 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     {
         // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
 
-        // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
-        GenerateForestObstacle("forestObject");
+        // GROUND TILES
+        walkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
+        PlaceDefaultGroundTile("grass");
         GeneratePatches("sand");
         GeneratePatches("dirt");
+
+
+        // OBSTACLES
+        TileValue forestObjectTile = new TileValue(Vector2Int.zero, true);
+        forestObjectTile.HasObstacle = true;
+        GenerateTileObjectGround("forestObject", forestObjectTile);
+
+        // OBJECT TILES
         GenerateObjectTiles("forestObject", "ForestObject");
+    }
+
+    private void PlaceDefaultGroundTile(string groundTileName)
+    {
+        foreach (Vector2Int position in walkableTerrain)
+        {
+            TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == groundTileName));
+        }
     }
 
     /// <summary>
@@ -214,6 +230,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
         }
 
+        // TODO: I don't know if we still run need this if-statement
         if (!TerrainNoiseNames.Contains(terrainSettingName))
         {
             TerrainNoiseNames.Add(terrainSettingName);
@@ -304,7 +321,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 if (result == null)
                 {
                     inaccessibleNodes.Add(current);
-                } else
+                }
+                else
                 {
                     // Might improve performance
                     // Goes from ~250 calls (max) walkableTerrain Count
@@ -336,10 +354,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Generates forest obstacles. Yet to be determined what is a permanent blocker for all or only blocks movement of enemies but not towers.
+    /// Used to generate the ground which changes the tilevalues to match the tileobjects intended behaviour
     /// </summary>
     /// <param name="obstacleName"></param>
-    private void GenerateForestObstacle(string obstacleName)
+    private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings)
     {
         for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
         {
@@ -359,13 +377,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 if (perlinValue >= forestSettings.Threshold)
                 {
                     TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == obstacleName));
-                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = true;
-                }
-                else
-                {
-                    TileManager.Instance.Tilemap.SetTile(tileMapPosition, terrainTiles.Find(x => x.name == "grass"));
-                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = false;
-                    walkableTerrain.Add(currentGridPosition);
+                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
+                    TileManager.Instance.TileValues[currentGridPosition].HasObstacle = obstacleSettings.HasObstacle;
+                    walkableTerrain.Remove(currentGridPosition);
                 }
             }
         }
@@ -388,7 +402,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 TileObject tileObject = Instantiate(tileObjects.Find(x => x.name == tileObjectName), transform);
                 tileObject.transform.position = tileValue.WorldPosition;
-                tileObject.GetComponent<SpriteRenderer>().sortingOrder = -tileValue.GridPosition.y - TileManager.Instance.TileLimits[1].y +1;
+                tileObject.GetComponent<SpriteRenderer>().sortingOrder = -tileValue.GridPosition.y - TileManager.Instance.TileLimits[1].y + 1;
                 // TODO: add TileObject reference on TileValue and set it here.
             }
         }

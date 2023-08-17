@@ -31,8 +31,15 @@ public class TileValue
     public bool HasTower { get; set; } = false;
     public Tower Tower { get; set; }
 
-    public TileValue(Vector2Int position, bool isPermanentObstacle = false)
+    public TileValue(Vector2Int position, bool isTemporary = false)
     {
+        if (isTemporary)
+        {
+            // Skip the rest of the constructor
+            // Temporary tiles used in terrain generator to set settings
+            // TODO: make a similiar implementation of nodes for filtering
+            return;
+        }
         GridPosition = position;
 
         // This tiles position using World coordinates
@@ -43,10 +50,5 @@ public class TileValue
         WorldPosition += new Vector3(tileSize, tileSize, 0);
 
         Pathfinding.Instance.AllNodes.Add(GridPosition, new Node(GridPosition));
-
-        if (isPermanentObstacle)
-        {
-            TileNode.Tile.IsPermanentObstacle = true;
-        }
     }
 }
