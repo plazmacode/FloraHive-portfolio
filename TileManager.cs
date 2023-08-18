@@ -99,6 +99,14 @@ public class TileManager : Singleton<TileManager>
         Tilemap.SetColor((Vector3Int)position, color);
     }
 
+    public void ColorTiles(List<Node> nodeList, Color color)
+    {
+        foreach (Node node in nodeList)
+        {
+            ColorTile(node.GridPosition, color);
+        }
+    }
+
     /// <summary>
     /// Check if tile is inside limits of play area.
     /// </summary>
