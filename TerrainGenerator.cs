@@ -323,7 +323,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Removes any completly inaccessible area. Calls terrain regeneration on bad seeds
     /// </summary>
-    public void RemoveInaccessibleAreas(float maxRemovedBeforeRegenerate = 0.5f, bool regenerateOnBadSeed = true)
+    public bool RemoveInaccessibleAreas(float maxRemovedBeforeRegenerate = 0.5f, bool regenerateOnBadSeed = true)
     {
         // Performance drop noticeable only in the Terrain debug UI while using the sliders.
 
@@ -337,7 +337,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (fillInaccessibleAreas)
         {
             // Get base node
-            Vector2Int checkPosition = PlayerBase.Instance.GridPosition;
+            Vector2Int checkPosition = LevelManager.Instance.PlayerBaseNode.GridPosition;
             Node baseNode = Pathfinding.Instance.GetNode(checkPosition);
 
             // copy of walkableTerrain so we can modify the list during while loop.
@@ -384,9 +384,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
             if (regenerateOnBadSeed && (float)inaccessiblePositions.Count / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
             {
-                Debug.Log("Seed Blocked. Generating new Seed. TODO: Use a new base position first in the future.");
+                Debug.Log("Seed Blocked. Generating new Seed.");
                 GenerateRandomSeed();
                 RegenerateTerrain();
+                return true;
             }
             else
             {
@@ -400,7 +401,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 forestObjectTile.HasObstacle = true;
 
                 GenerateObjectTiles("ForestObject", inaccessiblePositions);
+                return false;
             }
+        }
+        else
+        {
+            return false;
         }
     }
 
@@ -512,13 +518,13 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         PathVisualizer.Instance.ClearAllVisualizers();
 
         transform.DestroyChildren();
-        LevelManager.Instance.transform.DestroyChildren();
+        LevelManager.Instance.transform.DestroyChildren(); // Fixes Terrain regeneration with UI, because entry/base is already instantiated.
         LevelManager.Instance.Spawners.Clear();
         WaveManager.Instance.EnemyPath = null;
         LevelManager.Instance.PlayerBaseNode = null;
         // Generate new terrain
         GenerateTerrain();
-
+        
         WaveManager.Instance.GeneratePath();
     }
 }
