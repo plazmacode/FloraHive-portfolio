@@ -62,6 +62,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     [SerializeField] private bool fillInaccessibleAreas;
 
+    [SerializeField] private float maxRemovedBeforeRegenerate = 0.5f;
+
     [Header("Debug UI")]
     [SerializeField] private bool DebugUIEnabled = false;
 
@@ -72,6 +74,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     [SerializeField]
     private GameObject canvasesGameObject;
+
+    private int totalRegens = 0;
 
     /// <summary>
     /// walkableTerrain list has become unnecessary, but might be useful again later
@@ -323,8 +327,19 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Removes any completly inaccessible area. Calls terrain regeneration on bad seeds
     /// </summary>
-    public bool RemoveInaccessibleAreas(float maxRemovedBeforeRegenerate = 0.5f, bool regenerateOnBadSeed = true)
+    public bool RemoveInaccessibleAreas(bool OnRegen = false, bool regenerateOnBadSeed = true)
     {
+        if (OnRegen)
+        {
+            totalRegens++;
+            if (totalRegens > 10)
+            {
+                // This increment check prevents the editor from crashing :)
+                // FIX: maxRemovedBeforeRegenerate should not be too low.
+                // regenerated terrain too many times.
+                throw new Exception("YOU FUCKING IDIOT");
+            }
+        }
         // Performance drop noticeable only in the Terrain debug UI while using the sliders.
 
         // Crazy performance increase idea: instead of pathfinding to the base we just pathfind towards the base,
@@ -332,7 +347,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // IN OTHER WORDS: pathfinding multiple times where if we reach an already evaluated node we copy the evaluation to current path nodes.
 
         // TEST SEEDS, might change over time:
-        //959029975
+        // -845103708 BLOCKED BASE
 
         if (fillInaccessibleAreas)
         {
@@ -342,7 +357,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
             // copy of walkableTerrain so we can modify the list during while loop.
             List<Vector2Int> unevaluated = new List<Vector2Int>(walkableTerrain);
-
             List<Vector2Int> inaccessiblePositions = new List<Vector2Int>();
 
             int counter = 0;
@@ -381,10 +395,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
 
             // If more than maxRemovedBeforeRegenerate % then regenerate seed 
-
-            if (regenerateOnBadSeed && (float)inaccessiblePositions.Count / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
+            if (regenerateOnBadSeed && ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
             {
-                Debug.Log("Seed Blocked. Generating new Seed.");
+                Debug.Log("Seed Blocked. Generating new Seed. BLOCKED: " + (float)inaccessiblePositions.Count / walkableTerrain.Count);
                 GenerateRandomSeed();
                 RegenerateTerrain();
                 return true;
