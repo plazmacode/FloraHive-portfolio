@@ -155,7 +155,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
-    private void GenerateRandomSeed()
+    public void GenerateRandomSeed()
     {
         int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
         UnityEngine.Random.InitState(currentSeed);
@@ -399,8 +399,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             if (regenerateOnBadSeed && ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
             {
                 Debug.Log("Seed Blocked. Generating new Seed. BLOCKED: " + ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / walkableTerrain.Count);
-                GenerateRandomSeed();
-                RegenerateTerrain();
+
                 return true;
             }
             else
@@ -535,7 +534,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         LevelManager.Instance.transform.DestroyChildren(); // Fixes Terrain regeneration with UI, because entry/base is already instantiated.
         LevelManager.Instance.Spawners.Clear();
         WaveManager.Instance.EnemyPath = null;
-        WaveManager.Instance.Waypoints.Clear();
         LevelManager.Instance.PlayerBaseNode = null;
         // Generate new terrain
         GenerateTerrain();
