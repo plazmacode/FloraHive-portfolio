@@ -534,6 +534,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         LevelManager.Instance.transform.DestroyChildren(); // Fixes Terrain regeneration with UI, because entry/base is already instantiated.
         LevelManager.Instance.Spawners.Clear();
         WaveManager.Instance.EnemyPath = null;
+        WaveManager.Instance.Waypoints.Clear();
         LevelManager.Instance.PlayerBaseNode = null;
         // Generate new terrain
         GenerateTerrain();
