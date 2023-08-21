@@ -182,6 +182,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         walkableTerrain.Clear();
         tileObjectTerrain.Clear();
         allTileObjectTerrain.Clear();
+        
 
         // No terrain type made yet so we just call the "default" one
         GenerateDefaultTerrainType();
@@ -397,7 +398,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             // If more than maxRemovedBeforeRegenerate % then regenerate seed 
             if (regenerateOnBadSeed && ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
             {
-                Debug.Log("Seed Blocked. Generating new Seed. BLOCKED: " + (float)inaccessiblePositions.Count / walkableTerrain.Count);
+                Debug.Log("Seed Blocked. Generating new Seed. BLOCKED: " + ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / walkableTerrain.Count);
                 GenerateRandomSeed();
                 RegenerateTerrain();
                 return true;
