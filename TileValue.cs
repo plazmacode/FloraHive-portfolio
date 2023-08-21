@@ -25,7 +25,12 @@ public class TileValue
     public Vector3 WorldPosition { get; set; }
 
     private float tileSize = 0.32f;
-
+    public TileBonus TileBonus {
+        get
+        {
+            return TerrainManager.Instance.TileBonuses[GridPosition]; // TODO: check if this can be null checked without giving errors?
+        }
+    }
     public bool IsPermanentObstacle { get; set; } = false;
     public bool HasObstacle { get; set; } = false;
     public bool HasTower { get; set; } = false;

@@ -19,7 +19,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
 
     // TODO: Refactor this class from time to time when terrain generation specifications change.
-    // Such as needing a range of values to use for threshold or scale.
+
+    // TODO: Review if some code makes more sense to be placed in the TerrainManager. Such as collections that might be used after generation.
 
     [SerializeField] private GroundTilesScriptableObject groundTiles;
 
@@ -94,6 +95,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Stores values used in terrain generation. Used in <see cref="TerrainDebugUI"/>
     /// </summary>
     public Dictionary<string, TerrainType> TerrainTypes { get; set; } = new Dictionary<string, TerrainType>();
+
+    /// <summary>
+    /// Used to keep track of open grass tiles. Starts with every positions and positions are removed by <see cref="GenerateGround(string)"/> and <see cref="GenerateTileObjectGround(string, TileValue)"/>
+    /// </summary>
+    private List<Vector2Int> openGrassTiles = new List<Vector2Int>();
+
     public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
     public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
 
@@ -194,9 +201,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // GROUND TILES
         walkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
         PlaceDefaultGroundTile("grass");
-        GeneratePatches("sand");
-        GeneratePatches("dirt");
-        GeneratePatches("stone");
+        GenerateGround("sand");
+        GenerateGround("dirt");
+        GenerateGround("stone");
 
 
         // OBSTACLES
@@ -211,6 +218,19 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         // OBJECT TILES
         GenerateObjectTiles();
+
+        // TILE BONUSES
+        GenerateTileBonuses();
+    }
+
+    /// <summary>
+    /// Generates tile bonuses on open grass tiles. See <see cref="openGrassTiles"/>
+    /// </summary>
+    private void GenerateTileBonuses()
+    {
+        TerrainManager.Instance.transform.DestroyChildren();
+        TerrainManager.Instance.TileBonuses.Clear();
+        TerrainManager.Instance.PlaceTileBonus(openGrassTiles, 5);
     }
 
     /// <summary>
@@ -224,6 +244,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             // Get a random grass tile from list of grass tiles in groundTiles scriptableObject
             Tile grassTile = groundTiles.GrassTiles[TerrainRandom.Next(0, groundTiles.GrassTiles.Count)];
             TileManager.Instance.Tilemap.SetTile((Vector3Int)position, grassTile);
+            openGrassTiles.Add(position);
         }
     }
 
@@ -242,7 +263,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="TerrainTypes"/> to generate patches of tiles
     /// </summary>
     /// <param name="terrainSettingName">The key used in <see cref="TerrainTypes"/> <br></br> It also has to match the name of the tile asset</param>
-    private void GeneratePatches(string terrainSettingName)
+    private void GenerateGround(string terrainSettingName)
     {
         // For phase one the only important part is making the terrain a little more visually interesting.
         // But patches could be used to change TerrainValues
@@ -263,6 +284,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             if (perlinValue < terrainNoiseSettings.Threshold)
             {
                 TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == terrainSettingName));
+                openGrassTiles.Remove(position);
             }
         }
 
@@ -485,6 +507,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(positions[i]);
 
                 tileObject.GetComponent<SpriteRenderer>().sortingOrder = -positions[i].y - TileManager.Instance.TileLimits[1].y + 1;
+
+                openGrassTiles.Remove(positions[i]);
             }
         } else
         {
@@ -498,6 +522,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(tileObjectTerrain[tileObjectString][i]);
 
                     tileObject.GetComponent<SpriteRenderer>().sortingOrder = -tileObjectTerrain[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
+
+                    openGrassTiles.Remove(tileObjectTerrain[tileObjectString][i]);
                 }
             }
         }
