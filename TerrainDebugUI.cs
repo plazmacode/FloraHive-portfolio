@@ -56,7 +56,7 @@ public class TerrainDebugUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Dynamically instantiates sliders for each terrain setting. <see cref="TerrainGenerator.TerrainNoiseSettingsDictionary"/>
+    /// Dynamically instantiates sliders for each terrain setting. <see cref="TerrainGenerator.TerrainTypes"/>
     /// </summary>
     private void GenerateSliders()
     {
@@ -77,8 +77,8 @@ public class TerrainDebugUI : MonoBehaviour
             GameObject scaleSlider = Instantiate(sliderWithTextPrefab, rightSide);
 
             // Set the initial text
-            thresholdSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString();
-            scaleSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " scale: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale.ToString();
+            thresholdSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString();
+            scaleSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " scale: " + TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale.ToString();
 
             // Set the position of the prefab
             RectTransform thresholdTransform = thresholdSlider.GetComponent<RectTransform>();
@@ -89,10 +89,10 @@ public class TerrainDebugUI : MonoBehaviour
             scaleTransform.localPosition = new Vector3(scaleTransform.localPosition.x, yPosition - 20, scaleTransform.localPosition.z);
 
             // Set the sliders value and add the onValueChanged to call UpdateTerrainNoiseSettings()
-            thresholdSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold;
+            thresholdSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].Threshold;
             thresholdSlider.GetComponentInChildren<Slider>().onValueChanged.AddListener(delegate { UpdateTerrainNoiseSettings(currentIndex, currentSettingsName, "threshold"); });
             
-            scaleSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale;
+            scaleSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale;
             scaleSlider.GetComponentInChildren<Slider>().onValueChanged.AddListener(delegate { UpdateTerrainNoiseSettings(currentIndex + 1, currentSettingsName, "scale"); });
 
             slidersWithText.Add(thresholdSlider);
@@ -137,15 +137,15 @@ public class TerrainDebugUI : MonoBehaviour
         switch (propertyName)
         {
             case "threshold":
-                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString(); // Updates the text
+                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString(); // Updates the text
 
-                TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].Threshold = slider.GetComponentInChildren<Slider>().value; // Updates the value in the dictionary to the slider value
+                TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].Threshold = slider.GetComponentInChildren<Slider>().value; // Updates the value in the dictionary to the slider value
                 break;
 
             case "scale":
-                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " scale: " + TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale.ToString(); // Updates the text
+                slider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " scale: " + TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale.ToString(); // Updates the text
 
-                TerrainGenerator.Instance.TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale = slider.GetComponentInChildren<Slider>().value; // Updates the value in the dictionary to the slider value
+                TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].NoiseScale = slider.GetComponentInChildren<Slider>().value; // Updates the value in the dictionary to the slider value
                 break;
             default:
                 break;

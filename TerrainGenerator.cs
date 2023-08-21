@@ -18,21 +18,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
 
-    // TODO: Change TerrainNoiseSettings class to allow different noise settings based on Terrain type chosen.
-    // Intention is to have more than the GenerateDefaultTerrainType() which use different noiseSettingsSettingsSettingsSettings ? Settings?
-
-    // TODO: change the terrainTiles list structure
-    // If we want many types of grass tiles do we create a list of lists?
-    // Or does the list stay a single list, but instead of inserting Tile into it we create a custom class that when referenced can return multiple asset types
-    // This class is then a scriptableObject with its own list?
-
     // TODO: Refactor this class from time to time when terrain generation specifications change.
     // Such as needing a range of values to use for threshold or scale.
-
-    /// <summary>
-    /// Use <see cref="SetupTerrainNoiseSettings"/> to change settings
-    /// </summary>
-    private Dictionary<string, TerrainNoiseSettings> terrainNoiseSettings = new Dictionary<string, TerrainNoiseSettings>();
 
     [SerializeField] private GroundTilesScriptableObject groundTiles;
 
@@ -97,7 +84,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     private System.Random terrainRandom;
 
     /// <summary>
-    /// Used with <see cref="TerrainNoiseSettingsDictionary"/>
+    /// Used with <see cref="TerrainTypes"/>
     /// </summary>
     public List<string> TerrainNoiseNames { get; set; } = new List<string>();
 
@@ -106,7 +93,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Stores values used in terrain generation. Used in <see cref="TerrainDebugUI"/>
     /// </summary>
-    internal Dictionary<string, TerrainNoiseSettings> TerrainNoiseSettingsDictionary { get => terrainNoiseSettings; set => terrainNoiseSettings = value; }
+    public Dictionary<string, TerrainType> TerrainTypes { get; set; } = new Dictionary<string, TerrainType>();
     public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
     public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
 
@@ -121,13 +108,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     public void SetupTerrainNoiseSettings()
     {
-        if (TerrainNoiseSettingsDictionary.Count == 0)
+        if (TerrainTypes.Count == 0)
         {
-            TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, "grass");
-            TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, "grass");
-            TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold);
-            TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
-            TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f);
+            TerrainTypes.Add("defaultTerrain", new TerrainType());
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, "grass");
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, "grass");
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f);
         }
     }
 
@@ -172,7 +160,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Whether to keep the random offset or not.
         // Code must be here as we need to set random offset once.
         // But it is currently only useful for testing the terrain generator with the debug UI
-        if (!KeepRandomOffset || TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
+        if (!KeepRandomOffset || TerrainTypes["default"].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
         {
             GenerateOffsets();
         }
@@ -190,7 +178,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public void GenerateOffsets()
     {
         // Each part of the terrain must have a different offset, otherwise they would overlap eachother
-        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainNoiseSettingsDictionary.Values)
+        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary.Values)
         {
             terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
         }
@@ -251,16 +239,16 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="TerrainNoiseSettingsDictionary"/> to generate patches of tiles
+    /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="TerrainTypes"/> to generate patches of tiles
     /// </summary>
-    /// <param name="terrainSettingName">The key used in <see cref="TerrainNoiseSettingsDictionary"/> <br></br> It also has to match the name of the tile asset</param>
+    /// <param name="terrainSettingName">The key used in <see cref="TerrainTypes"/> <br></br> It also has to match the name of the tile asset</param>
     private void GeneratePatches(string terrainSettingName)
     {
         // For phase one the only important part is making the terrain a little more visually interesting.
         // But patches could be used to change TerrainValues
 
         // Get the terrain data from the dictioanry for the given terrainPatchName
-        TerrainNoiseSettings terrainNoiseSettings = TerrainNoiseSettingsDictionary[terrainSettingName];
+        TerrainNoiseSettings terrainNoiseSettings = TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[terrainSettingName];
 
         //Places patches of specified terrain tiles
         foreach (Vector2Int position in walkableTerrain)
@@ -445,7 +433,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     continue;
                 }
 
-                TerrainNoiseSettings TileObjectSetting = TerrainNoiseSettingsDictionary[obstacleName];
+                TerrainNoiseSettings TileObjectSetting = TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[obstacleName];
 
 
                 float perlinValue = Mathf.PerlinNoise(
@@ -540,10 +528,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 }
 
+public class TerrainType
+{
+    public Dictionary<string, TerrainNoiseSettings> TerrainNoiseSettingsDictionary { get; set; } = new Dictionary<string, TerrainNoiseSettings>();
+}
+
 /// <summary>
 /// Simple class for storing scale and threshold of values used in the terrains noise generation.
 /// </summary>
-class TerrainNoiseSettings
+public class TerrainNoiseSettings
 {
     public float NoiseScale { get; set; } = 1.0f;
     public float Threshold { get; set; } = 1.0f;
