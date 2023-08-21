@@ -14,9 +14,6 @@ using UnityEngine.UIElements;
 /// </summary>
 public class TerrainGenerator : Singleton<TerrainGenerator>
 {
-    // TODO: Add List<string> instead of string of ground name for terrainNoiseSettings when generating TileObjects.
-    // In other words let it place forests on multiple types of grass.
-
     // TODO: Separate tileObject placement to new script
 
     // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
@@ -277,7 +274,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
         }
 
-        // TODO: I don't know if we still run need this if-statement
         if (!TerrainNoiseNames.Contains(terrainSettingName))
         {
             TerrainNoiseNames.Add(terrainSettingName);
@@ -456,7 +452,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                 // If noise above threshold and ground name matches TileObjects required ground name
 
-                if (perlinValue >= TileObjectSetting.Threshold && TileManager.Instance.Tilemap.GetTile(tileMapPosition).name == TileObjectSetting.ObstacleGroundName)
+                if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.ObstacleGroundName.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition).name))
                 {
                     // Update TileValue to match obstacle setting
                     TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
@@ -474,7 +470,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         }
 
-        // TODO: Check if this is still called/needed
         if (!TerrainNoiseNames.Contains(obstacleName))
         {
             TerrainNoiseNames.Add(obstacleName);
@@ -550,18 +545,44 @@ class TerrainNoiseSettings
     public float NoiseScale { get; set; } = 1.0f;
     public float Threshold { get; set; } = 1.0f;
     public float Offset { get; set; } = 0;
-    public string ObstacleGroundName { get; set; }
+    public List<string> ObstacleGroundName { get; set; } = new List<string>();
 
     /// <summary>
-    /// 
+    /// TileObject with List of ground names
     /// </summary>
     /// <param name="scale"></param>
     /// <param name="threshold"></param>
-    /// <param name="obstacleGroundName">Name of the ground tile a tileObject can be on. eg forest on grass</param>
-    public TerrainNoiseSettings(float scale, float threshold, string obstacleGroundName = null)
+    /// <param name="obstacleGroundName"></param>
+    public TerrainNoiseSettings(float scale, float threshold, List<string> obstacleGroundName = default)
     {
         NoiseScale = scale;
         Threshold = threshold;
         ObstacleGroundName = obstacleGroundName;
+    }
+
+    /// <summary>
+    /// TileObject with array of ground names
+    /// </summary>
+    /// <param name="scale"></param>
+    /// <param name="threshold"></param>
+    /// <param name="obstacleGroundName"></param>
+    public TerrainNoiseSettings(float scale, float threshold, string[] obstacleGroundName)
+    {
+        NoiseScale = scale;
+        Threshold = threshold;
+        ObstacleGroundName = obstacleGroundName.ToList();
+    }
+
+    /// <summary>
+    /// Not a tileObject
+    /// </summary>
+    /// <param name="scale"></param>
+    /// <param name="threshold"></param>
+    /// <param name="obstacleGroundName"></param>
+    public TerrainNoiseSettings(float scale, float threshold, string obstacleGroundName)
+    {
+        NoiseScale = scale;
+        Threshold = threshold;
+        ObstacleGroundName.Add(obstacleGroundName);
     }
 }
