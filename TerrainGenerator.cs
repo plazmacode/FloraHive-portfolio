@@ -34,13 +34,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     private Dictionary<string, TerrainNoiseSettings> terrainNoiseSettings = new Dictionary<string, TerrainNoiseSettings>();
 
-    [SerializeField] private float forestThreshold = 0.57f;
-
-    [SerializeField] private float sandThreshold = 0.42f;
-
-    [SerializeField] private float forestScale = 0.57f;
-
-    [SerializeField] private float sandScale = 0.13f;
+    [SerializeField] private GroundTilesScriptableObject groundTiles;
 
     /// <summary>
     /// List of tile assets used as ground of terrain
@@ -65,6 +59,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField] private bool DebugUIEnabled = false;
 
     [SerializeField] private bool keepRandomOffset = true;
+
+    [SerializeField] private float forestThreshold = 0.57f;
+
+    [SerializeField] private float sandThreshold = 0.42f;
+
+    [SerializeField] private float forestScale = 0.57f;
+
+    [SerializeField] private float sandScale = 0.13f;
 
     [SerializeField]
     private GameObject terrainUI;
@@ -231,7 +233,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     {
         foreach (Vector2Int position in walkableTerrain)
         {
-            TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == groundTileName));
+            // Get a random grass tile from list of grass tiles in groundTiles scriptableObject
+            Tile grassTile = groundTiles.GrassTiles[TerrainRandom.Next(0, groundTiles.GrassTiles.Count)];
+            TileManager.Instance.Tilemap.SetTile((Vector3Int)position, grassTile);
         }
     }
 
@@ -402,7 +406,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 for (int i = 0; i < inaccessiblePositions.Count; i++)
                 {
-                    TileManager.Instance.Tilemap.SetTile((Vector3Int)inaccessiblePositions[i], terrainTiles.Find(x => x.name == "forestObject"));
                     TileManager.Instance.TileValues[inaccessiblePositions[i]].HasObstacle = true;
                 }
 
@@ -420,7 +423,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
 
     /// <summary>
-    /// Changes TileValues to match obstacle settings and adds positions to ObstacleTerrain[obstacleName]
+    /// Changes TileValues to match obstacle settings and adds positions to tileObjectTerrain[obstacleName] and allTileObjectTerrain
     /// </summary>
     /// <param name="obstacleName"></param>
     private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings)
