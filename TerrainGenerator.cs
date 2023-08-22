@@ -23,6 +23,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     // TODO: Review if some code makes more sense to be placed in the TerrainManager. Such as collections that might be used after generation.
 
     // TODO: add tile modifiers such as lakes, flowers
+
+    // TODO: implement base spawn in middle and regenerate or modify terrain if illegal placement.
+
     [SerializeField] private GroundTilesScriptableObject groundTiles;
 
     /// <summary>
