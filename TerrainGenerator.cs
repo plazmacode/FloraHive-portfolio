@@ -26,7 +26,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     // TODO: implement base spawn in middle and regenerate or modify terrain if illegal placement.
 
-    [SerializeField] private GroundTilesScriptableObject groundTiles;
+    [SerializeField] private TerrainSpritesScriptableObject terrainSprites;
 
     /// <summary>
     /// List of tile assets used as ground of terrain
@@ -107,6 +107,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
     public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
+    public TerrainSpritesScriptableObject TerrainSprites { get => terrainSprites; set => terrainSprites = value; }
 
     private void Awake()
     {
@@ -246,7 +247,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         foreach (Vector2Int position in walkableTerrain)
         {
             // Get a random grass tile from list of grass tiles in groundTiles scriptableObject
-            Tile grassTile = groundTiles.GrassTiles[TerrainRandom.Next(0, groundTiles.GrassTiles.Count)];
+            Tile grassTile = TerrainSprites.GrassTiles[TerrainRandom.Next(0, TerrainSprites.GrassTiles.Count)];
             TileManager.Instance.Tilemap.SetTile((Vector3Int)position, grassTile);
             openGrassTiles.Add(position);
         }
