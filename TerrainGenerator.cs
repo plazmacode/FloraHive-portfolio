@@ -66,7 +66,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField]
     private GameObject canvasesGameObject;
 
-    private int totalRegens = 0;
+    public int TotalRegens { get; set; } = 0;
 
     /// <summary>
     /// walkableTerrain list has become unnecessary, but might be useful again later
@@ -172,7 +172,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Whether to keep the random offset or not.
         // Code must be here as we need to set random offset once.
         // But it is currently only useful for testing the terrain generator with the debug UI
-        if (!KeepRandomOffset || TerrainTypes["default"].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
+        if (!KeepRandomOffset || TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
         {
             GenerateOffsets();
         }
@@ -181,7 +181,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         walkableTerrain.Clear();
         tileObjectTerrain.Clear();
         allTileObjectTerrain.Clear();
-        
+        openGrassTiles.Clear();
 
         // No terrain type made yet so we just call the "default" one
         GenerateDefaultTerrainType();
@@ -209,7 +209,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         GenerateGround("sand");
         GenerateGround("dirt");
         GenerateGround("stone");
-
 
         // OBSTACLES
         TileValue forestObjectTile = new TileValue();
@@ -347,8 +346,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     {
         if (OnRegen)
         {
-            totalRegens++;
-            if (totalRegens > 10)
+            TotalRegens++;
+            if (TotalRegens > 10)
             {
                 // This increment check prevents the editor from crashing :)
                 // FIX: maxRemovedBeforeRegenerate should not be too low.
@@ -388,7 +387,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     continue;
                 }
                 Node walkableTerrainNode = Pathfinding.Instance.GetNode(current);
-
                 // We are calling AStar here maybe this is bad?
                 // CheckPath cannot be used as it uses GetWaypointsPath, which requires at least 3 waypoints
                 List<Node> result = AStar.Instance.GetPath(baseNode, walkableTerrainNode, WaveManager.Instance.EnemyFilteredNodes, WaveManager.Instance.EnemyBlockedNodes);
@@ -410,10 +408,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 counter++;
             }
 
-            // If more than maxRemovedBeforeRegenerate % then regenerate seed 
-            if (regenerateOnBadSeed && ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / walkableTerrain.Count >= maxRemovedBeforeRegenerate)
+            // If more than maxRemovedBeforeRegenerate % then regenerate seed
+            float blockedAmount = ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / Pathfinding.Instance.AllNodes.Count;
+            if (regenerateOnBadSeed && (blockedAmount >= maxRemovedBeforeRegenerate))
             {
-                Debug.Log("Seed Blocked. Generating new Seed. BLOCKED: " + ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / walkableTerrain.Count);
+                Debug.Log("Seed Blocked. Generating new Seed. BLOCKED: " + blockedAmount + ", OBSTACLE THRESHOLD: " + maxRemovedBeforeRegenerate);
 
                 return true;
             }
@@ -547,6 +546,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         PathVisualizer.Instance.ClearAllVisualizers();
 
+        TerrainTypes.Clear();
+        SetupTerrainNoiseSettings();
+
         transform.DestroyChildren();
         LevelManager.Instance.transform.DestroyChildren(); // Fixes Terrain regeneration with UI, because entry/base is already instantiated.
         LevelManager.Instance.Spawners.Clear();
@@ -554,7 +556,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         LevelManager.Instance.PlayerBaseNode = null;
         // Generate new terrain
         GenerateTerrain();
-        
+
         WaveManager.Instance.GeneratePath();
     }
 }

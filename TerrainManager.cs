@@ -32,6 +32,11 @@ public class TerrainManager : Singleton<TerrainManager>
         // Copy list so we dont remove from the original.
         List<Vector2Int> positions = new List<Vector2Int>(availablePositions);
 
+        if (amount > positions.Count)
+        {
+            amount = positions.Count;
+        }
+
         for (int i = 0; i < amount; i++)
         {
             TileBonus tileBonus = Instantiate(tileBonusPrefab, transform).GetComponent<TileBonus>();
@@ -39,9 +44,10 @@ public class TerrainManager : Singleton<TerrainManager>
             tileBonus.GridPosition = position;
 
             tileBonus.transform.position = TileManager.Instance.GetTileWorldCenter(position);
-            positions.Remove(position); // Remove position to prevent stacked bonus tiles.
-
-            TileBonuses.Add(position, tileBonus);
+            if (!TileBonuses.ContainsKey(position))
+            {
+                TileBonuses.Add(position, tileBonus);
+            }
         }
     }
 }
