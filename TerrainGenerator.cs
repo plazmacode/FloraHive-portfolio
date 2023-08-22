@@ -22,6 +22,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     // TODO: Review if some code makes more sense to be placed in the TerrainManager. Such as collections that might be used after generation.
 
+    // TODO: add tile modifiers such as lakes, flowers
     [SerializeField] private GroundTilesScriptableObject groundTiles;
 
     /// <summary>
@@ -207,10 +208,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
 
         // OBSTACLES
-        TileValue forestObjectTile = new TileValue(Vector2Int.zero, true);
+        TileValue forestObjectTile = new TileValue();
         forestObjectTile.HasObstacle = true;
 
-        TileValue mountainTile = new TileValue(Vector2Int.zero, true);
+        TileValue mountainTile = new TileValue();
         mountainTile.HasObstacle = true;
 
         GenerateTileObjectGround("ForestObject", forestObjectTile);
@@ -419,7 +420,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     TileManager.Instance.TileValues[inaccessiblePositions[i]].HasObstacle = true;
                 }
 
-                TileValue forestObjectTile = new TileValue(Vector2Int.zero, true);
+                TileValue forestObjectTile = new TileValue();
                 forestObjectTile.HasObstacle = true;
 
                 GenerateObjectTiles("ForestObject", inaccessiblePositions);
