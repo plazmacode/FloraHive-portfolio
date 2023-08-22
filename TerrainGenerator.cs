@@ -21,7 +21,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     // TODO: Refactor this class from time to time when terrain generation specifications change.
     // Such as needing a range of values to use for threshold or scale.
 
-    [SerializeField] private GroundTilesScriptableObject groundTiles;
+    [SerializeField] private TerrainSpritesScriptableObject terrainSprites;
 
     /// <summary>
     /// List of tile assets used as ground of terrain
@@ -96,6 +96,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public Dictionary<string, TerrainType> TerrainTypes { get; set; } = new Dictionary<string, TerrainType>();
     public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
     public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
+    public TerrainSpritesScriptableObject TerrainSprites { get => terrainSprites; set => terrainSprites = value; }
 
     private void Awake()
     {
@@ -222,7 +223,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         foreach (Vector2Int position in walkableTerrain)
         {
             // Get a random grass tile from list of grass tiles in groundTiles scriptableObject
-            Tile grassTile = groundTiles.GrassTiles[TerrainRandom.Next(0, groundTiles.GrassTiles.Count)];
+            Tile grassTile = TerrainSprites.GrassTiles[TerrainRandom.Next(0, TerrainSprites.GrassTiles.Count)];
             TileManager.Instance.Tilemap.SetTile((Vector3Int)position, grassTile);
         }
     }
