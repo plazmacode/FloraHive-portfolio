@@ -9,6 +9,7 @@ using UnityEngine.Profiling;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UnityEngine.UIElements;
+
 /// <summary>
 /// Handles Generating the terrain
 /// </summary>
@@ -25,6 +26,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     // TODO: add tile modifiers such as lakes, flowers
 
     // TODO: implement base spawn in middle and regenerate or modify terrain if illegal placement.
+
 
     [SerializeField] private TerrainSpritesScriptableObject terrainSprites;
 
@@ -300,13 +302,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     /// <summary>
     /// Removes 1x1 Holes. inaccessible for all 8 sides :(, orthogonal is ofc better but not doable with current AStar code.
+    /// NEEDS TO USE TEMPORARY NODES INSTEAD, WILL OVERWRITE ACTUAL TILE MAP AS WRITTEN
     /// </summary>
     private void Remove1x1InaccessibleAreas()
     {
 
         // TODO: remove this once walkable nodes/ non obstacle nodes have been saved in the Pathfinding class as a dictionary for easier use later.
         List<Node> filter = new List<Node>();
-        Node grassFilterNode = new Node(Vector2Int.zero);
+        Node grassFilterNode = new Node(Vector2Int.zero);   // NEEDS TO USE TEMPORARY NODES INSTEAD, WILL OVERWRITE ACTUAL TILE MAP AS WRITTEN
         grassFilterNode.Tile.IsPermanentObstacle = false; // Makes the filter target anything that is not a obstacle tile. Because only obstacle tiles have this property set to true.
         filter.Add(grassFilterNode);
         Dictionary<Vector2Int, Node> walkableNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, filter);

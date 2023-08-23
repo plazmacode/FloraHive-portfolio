@@ -23,17 +23,18 @@ public class TileValue
         }
     }
 
-
     public Vector2Int GridPosition { get; set; }
     public Vector3 WorldPosition { get; set; }
 
     private float tileSize = 0.32f;
+
     public TileBonus TileBonus {
         get
         {
             return TerrainManager.Instance.TileBonuses[GridPosition]; // TODO: check if this can be null checked without giving errors?
         }
     }
+
     public bool IsPermanentObstacle { get; set; } = false;
     public bool HasObstacle { get; set; } = false;
     public bool HasTower { get; set; } = false;
@@ -53,6 +54,9 @@ public class TileValue
         Pathfinding.Instance.AllNodes.Add(GridPosition, new Node(GridPosition));
     }
 
+    /// <summary>
+    /// Generates temporary Tile Value
+    /// </summary>
     public TileValue()
     {
         // GENERATES TEMPORARY TILEVALUE

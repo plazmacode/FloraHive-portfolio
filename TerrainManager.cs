@@ -17,7 +17,8 @@ public class TerrainManager : Singleton<TerrainManager>
     }
 
     /// <summary>
-    /// Decreases tile bonus if their is a tower
+    /// Decreases tile bonus if there is a tower <br></br>
+    /// TRY ALTERNATE IMPLEMENTATION: NO EXPIRATION
     /// </summary>
     private void UpdateTileBonuses()
     {
