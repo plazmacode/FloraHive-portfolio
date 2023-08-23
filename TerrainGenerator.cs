@@ -546,8 +546,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         PathVisualizer.Instance.ClearAllVisualizers();
 
-        TerrainTypes.Clear();
-        SetupTerrainNoiseSettings();
+        //TerrainTypes.Clear();
+        //SetupTerrainNoiseSettings();
 
         transform.DestroyChildren();
         LevelManager.Instance.transform.DestroyChildren(); // Fixes Terrain regeneration with UI, because entry/base is already instantiated.
