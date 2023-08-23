@@ -32,6 +32,7 @@ public class TerrainManager : Singleton<TerrainManager>
         // Copy list so we dont remove from the original.
         List<Vector2Int> positions = new List<Vector2Int>(availablePositions);
 
+        // Prevent placing more tilebonuses than their are open tiles
         if (amount > positions.Count)
         {
             amount = positions.Count;

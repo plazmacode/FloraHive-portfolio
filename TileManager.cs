@@ -23,7 +23,6 @@ public class TileManager : Singleton<TileManager>
     void Awake()
     {
         InitializeTileMap();
-        //TestTileMap();
     }
     
     /// <summary>
@@ -35,22 +34,6 @@ public class TileManager : Singleton<TileManager>
         TileValues.Clear();
         Pathfinding.Instance.AllNodes.Clear();
         InitializeTileMap();
-    }
-
-    /// <summary>
-    /// Colors the playable tiles in red and the tilelimits corners in blue
-    /// </summary>
-    private void TestTileMap()
-    {
-        // Color all tiles red to test if they are correct
-        foreach (TileValue tileValue in TileValues.Values)
-        {
-            ColorTile(tileValue.GridPosition, Color.red);
-        }
-
-
-        ColorTile(TileValues[tileLimits[0]].GridPosition, Color.blue);
-        ColorTile(TileValues[tileLimits[1]].GridPosition, Color.blue);
     }
 
     /// <summary>
