@@ -560,7 +560,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Generate new terrain
         GenerateTerrain();
 
-        WaveManager.Instance.GeneratePath();
+        WaveManager.Instance.GenerateFirstPath();
     }
 }
 
