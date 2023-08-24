@@ -391,7 +391,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 }
                 Node walkableTerrainNode = Pathfinding.Instance.GetNode(current);
                 // We are calling AStar here maybe this is bad?
-                // CheckPath cannot be used as it uses GetWaypointsPath, which requires at least 3 waypoints
+                // CheckPath cannot be used as it uses GetMultiNodesPath, which requires at least 3 path Nodes
                 List<Node> result = AStar.Instance.GetPath(baseNode, walkableTerrainNode, WaveManager.Instance.EnemyFilteredNodes, WaveManager.Instance.EnemyBlockedNodes);
 
                 if (result == null)
