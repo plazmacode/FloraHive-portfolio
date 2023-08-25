@@ -125,8 +125,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (TerrainTypes.Count == 0)
         {
             TerrainTypes.Add("defaultTerrain", new TerrainType());
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, "grass");
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, "grass");
+            List<string> grassTileNames = new List<string>();
+            for (int i = 0; i < terrainSprites.GrassTiles.Count; i++)
+            {
+                grassTileNames.Add(terrainSprites.GrassTiles[i].name);
+            }
+
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, grassTileNames);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, grassTileNames);
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold);
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f);
