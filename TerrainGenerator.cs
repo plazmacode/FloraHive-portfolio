@@ -209,7 +209,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         walkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
         PlaceDefaultGroundTile("grass");
         GenerateGround("sand");
-        GenerateGround("dirt");
+        //GenerateGround("dirt");
         GenerateGround("stone");
 
         // OBSTACLES
