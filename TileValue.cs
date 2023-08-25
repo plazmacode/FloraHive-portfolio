@@ -31,7 +31,9 @@ public class TileValue
     public TileBonus TileBonus {
         get
         {
-            return TerrainManager.Instance.TileBonuses[GridPosition]; // TODO: check if this can be null checked without giving errors?
+            TileBonus temp;
+            TerrainManager.Instance.TileBonuses.TryGetValue(GridPosition, out temp);
+            return temp;
         }
     }
 
