@@ -31,12 +31,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField] private TerrainSpritesScriptableObject terrainSprites;
 
     /// <summary>
-    /// List of tile assets used as ground of terrain
-    /// </summary>
-    [SerializeField]
-    private List<Tile> terrainTiles = new List<Tile>();
-
-    /// <summary>
     /// List of GameObjects placed on top of ground terrain. eg. forests, mountains
     /// </summary>
     [SerializeField]
@@ -125,17 +119,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (TerrainTypes.Count == 0)
         {
             TerrainTypes.Add("defaultTerrain", new TerrainType());
-            List<string> grassTileNames = new List<string>();
-            for (int i = 0; i < terrainSprites.GrassTiles.Count; i++)
-            {
-                grassTileNames.Add(terrainSprites.GrassTiles[i].name);
-            }
 
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, grassTileNames);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, grassTileNames);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, terrainSprites.GrassTiles);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, terrainSprites.GrassTiles);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
         }
     }
 
@@ -295,7 +284,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             // Use threshold to set terrain tiles
             if (perlinValue < terrainNoiseSettings.Threshold)
             {
-                TileManager.Instance.Tilemap.SetTile((Vector3Int)position, terrainTiles.Find(x => x.name == terrainSettingName));
+                Tile tile = terrainNoiseSettings.groundTiles[UnityEngine.Random.Range(0, terrainNoiseSettings.groundTiles.Count )];
+                TileManager.Instance.Tilemap.SetTile((Vector3Int)position, tile);
                 openGrassTiles.Remove(position);
             }
         }
@@ -343,7 +333,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         //Finally remove the inaccessible 1x1 areas by filling it with forestObject
         for (int i = 0; i < inaccessiblePositions.Count; i++)
         {
-            TileManager.Instance.Tilemap.SetTile((Vector3Int)inaccessiblePositions[i], terrainTiles.Find(x => x.name == "forestObject"));
+            // Rewrite line below
+            //TileManager.Instance.Tilemap.SetTile((Vector3Int)inaccessiblePositions[i], terrainTiles.Find(x => x.name == "forestObject"));
             walkableTerrain.Remove(inaccessiblePositions[i]);
         }
     }
@@ -478,7 +469,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                 // If noise above threshold and ground name matches TileObjects required ground name
 
-                if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.ObstacleGroundName.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition).name))
+                if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.groundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
                 {
                     // Update TileValue to match obstacle setting
                     TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
@@ -583,7 +574,7 @@ public class TerrainNoiseSettings
     public float NoiseScale { get; set; } = 1.0f;
     public float Threshold { get; set; } = 1.0f;
     public float Offset { get; set; } = 0;
-    public List<string> ObstacleGroundName { get; set; } = new List<string>();
+    public List<Tile> groundTiles { get; set; } = new List<Tile>();
 
     /// <summary>
     /// TileObject with List of ground names
@@ -591,11 +582,11 @@ public class TerrainNoiseSettings
     /// <param name="scale"></param>
     /// <param name="threshold"></param>
     /// <param name="obstacleGroundName"></param>
-    public TerrainNoiseSettings(float scale, float threshold, List<string> obstacleGroundName = default)
+    public TerrainNoiseSettings(float scale, float threshold, List<Tile> obstacleGroundName = default)
     {
         NoiseScale = scale;
         Threshold = threshold;
-        ObstacleGroundName = obstacleGroundName;
+        groundTiles = obstacleGroundName;
     }
 
     /// <summary>
@@ -604,11 +595,11 @@ public class TerrainNoiseSettings
     /// <param name="scale"></param>
     /// <param name="threshold"></param>
     /// <param name="obstacleGroundName"></param>
-    public TerrainNoiseSettings(float scale, float threshold, string[] obstacleGroundName)
+    public TerrainNoiseSettings(float scale, float threshold, Tile[] obstacleGroundName)
     {
         NoiseScale = scale;
         Threshold = threshold;
-        ObstacleGroundName = obstacleGroundName.ToList();
+        groundTiles = obstacleGroundName.ToList();
     }
 
     /// <summary>
@@ -617,10 +608,10 @@ public class TerrainNoiseSettings
     /// <param name="scale"></param>
     /// <param name="threshold"></param>
     /// <param name="obstacleGroundName"></param>
-    public TerrainNoiseSettings(float scale, float threshold, string obstacleGroundName)
+    public TerrainNoiseSettings(float scale, float threshold, Tile obstacleGroundName)
     {
         NoiseScale = scale;
         Threshold = threshold;
-        ObstacleGroundName.Add(obstacleGroundName);
+        groundTiles.Add(obstacleGroundName);
     }
 }
