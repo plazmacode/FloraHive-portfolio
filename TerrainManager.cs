@@ -102,15 +102,17 @@ public class TerrainManager : Singleton<TerrainManager>
             // Update allowed nodes pickups can be spawned on
             allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilterPickup);
 
-            // Remove other pickups from allowedNodes
-            for (int i = 0; i < basePickups.Count; i++)
-            {
-                allowedNodes.Remove(basePickups[i].GridPosition);
-            }
-
             blockedNodes = Pathfinding.Instance.GetBlockedNodes(allowedNodes);
 
-            Vector2Int pos = Pathfinding.Instance.GetRandomAccessibleNode(WaveManager.Instance.EnemyPathTargetNodes.Last(), allowedNodes, blockedNodes, 5).GridPosition;
+            // Add player base and basePickups to checkNode list so the pickup is spawned in an acccesible location which is a distance away form other pickups.
+            List<Node> checkNodes = new List<Node>();
+            checkNodes.Add(WaveManager.Instance.EnemyPathTargetNodes.Last());
+
+            for (int i = 0; i < basePickups.Count; i++)
+            {
+                checkNodes.Add(Pathfinding.Instance.GetNode(basePickups[i].GridPosition));
+            }
+            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 25).GridPosition;
 
             BasePickup basePickup = Instantiate(basePickupPrefab, transform);
             basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
