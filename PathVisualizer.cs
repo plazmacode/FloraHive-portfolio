@@ -1,0 +1,306 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem.LowLevel;
+
+/// <summary>
+/// Takes a List of Nodes and renders an animated path along it. <br></br>
+/// Shows preview paths
+/// </summary>
+public class PathVisualizer : Singleton<PathVisualizer>
+{
+    [SerializeField] private Transform movingPointsTransform;
+    [SerializeField] private Transform lineRenderersTransform;
+    [SerializeField] private Transform previewVisualizersTransform;
+    [SerializeField] private GameObject lineRendererPrefab;
+
+    [SerializeField] private float pathSpeed = 1.0f;
+
+    [SerializeField] private MovingObject movingObject;
+
+    [SerializeField] private List<Color> pathColors = new List<Color>();
+
+
+    private List<List<Vector2>> points = new List<List<Vector2>>();
+
+    private List<Vector2> previewPoints = new List<Vector2>();
+
+    private List<List<MovingObject>> activePathMovingObjects = new List<List<MovingObject>>();
+    private List<MovingObject> previewPathMovingObjects = new List<MovingObject>();
+
+    private List<LineRenderer> lineRenderers = new List<LineRenderer>();
+
+    private bool previewEnabled = false;
+
+    private float interpolateAmount;
+    private float previewInterpolateAmount;
+
+    public bool PreviewEnabled { get => previewEnabled; set => previewEnabled = value; }
+    
+    /// <summary>
+    /// Clears list of visualizers and destroys their GameObjects
+    /// </summary>
+    public void ClearAllVisualizers()
+    {
+        movingPointsTransform.DestroyChildren();
+        lineRenderersTransform.DestroyChildren();
+
+        points.Clear();
+        activePathMovingObjects.Clear();
+        lineRenderers.Clear();
+    }
+    
+    private void Update()
+    {
+        UpdateVisualizers();
+        ShowPreviewPath();
+    }
+
+    /// <summary>
+    /// Creates a preview path by altering its own filtered list of allowed nodes by using the hovered tile.
+    /// </summary>
+    private void ShowPreviewPath()
+    {
+        if (PreviewEnabled && GameManager.Instance.State != GameState.Lose)
+        {
+            bool previewIsBlocked;
+            List<Node> previewPath;
+
+            Dictionary<Vector2Int, Node> EnemyFilteredNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, WaveManager.Instance.AllowedNodesFilterEnemy);
+
+            // Add hovered tile to blocked nodes
+            if (MouseManager.Instance.CurrentTile != null)
+            {
+                EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+            }
+
+            (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, WaveManager.Instance.EnemyPathTargetNodes, EnemyFilteredNodes);
+            if (!previewIsBlocked)
+            {
+                UIManager.Instance.CentralInfoUI.SetActive(false); // TODO: move UIManager referencing code to UI manager?
+                //AddVisualizer(previewPath, WaveManager.Instance.PathNodes, true); // this breaks the game 
+                AddLine(previewPath, true);
+            }
+            else
+            {
+                UIManager.Instance.CentralInfoUI.SetActive(true);
+                UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
+            }
+        }
+    }
+
+    /// <summary>
+    /// Call on new hovered tile event thing when tower/base is picked/moved. TODO: replace ShowPreviewPath with this?
+    /// </summary>
+    private void UpdatePreviewPath()
+    {
+
+    }
+
+    private void UpdateVisualizers()
+    {
+        // Update moving arrows
+        for (int j = 0; j < points.Count; j++)
+        {
+            interpolateAmount = (interpolateAmount + Time.deltaTime * pathSpeed) % 1f;
+
+            for (int i = 0; i < points[j].Count - 1; i++)
+            {
+                activePathMovingObjects[j][i].transform.position = Vector2.Lerp(points[j][i], points[j][i + 1], interpolateAmount);
+            }
+        }
+
+        // UNUSED: Update preview path moving arrows
+        for (int i = 0; i < previewPoints.Count; i++)
+        {
+            previewInterpolateAmount = (previewInterpolateAmount + Time.deltaTime * pathSpeed) % 1f;
+            previewPathMovingObjects[i].transform.position = Vector2.Lerp(previewPoints[i], previewPoints[i + 1], previewInterpolateAmount);
+        }
+    }
+
+    /// <summary>
+    /// Colors the active paths grey, and creates a preview path based on hovered tile. <br></br>
+    /// Recolor of active path happens as long as you cannot deselect?
+    /// </summary>
+    public void EnablePreviewPath()
+    {
+        Color greyColor = new Color(0.1f, 0.1f, 0.1f, 0.6f);
+
+        for (int i = 0; i < lineRenderers.Count; i++)
+        {
+            lineRenderers[i].startColor = greyColor;
+            lineRenderers[i].endColor = greyColor;
+        }
+        for (int i = 0; i < activePathMovingObjects.Count; i++)
+        {
+            for (int j = 0; j < activePathMovingObjects[i].Count; j++)
+            {
+                activePathMovingObjects[i][j].SetColor(greyColor);
+            }
+        }
+        PreviewEnabled = true;
+    }
+
+    /// <summary>
+    /// Also destroy preview path
+    /// </summary>
+    public void DisablePreviewPath()
+    {
+        previewVisualizersTransform.DestroyChildren();
+        PreviewEnabled = false;
+    }
+
+    /// <summary>
+    /// Requires AddVisualizer to be called first to populate points list.
+    /// </summary>
+    /// <param name="points"></param>
+    public void AddLine(List<Node> path, bool isPreview = false)
+    {
+        List<Node> nodes = new List<Node>(path);
+        nodes = Pathfinding.Instance.RemoveRevisits(nodes);
+        LineRenderer lineRenderer;
+
+        if (isPreview)
+        {
+            // PREVIEW USE:
+            if (previewVisualizersTransform.childCount == 0)
+            {
+                // create new preview
+                lineRenderer = Instantiate(lineRendererPrefab, previewVisualizersTransform).GetComponent<LineRenderer>();
+            } else
+            {
+                // overwrite existing preview
+                lineRenderer = previewVisualizersTransform.GetChild(0).GetComponent<LineRenderer>();
+            }
+
+        } else
+        {
+            // MAIN USE:
+            lineRenderer = Instantiate(lineRendererPrefab, lineRenderersTransform).GetComponent<LineRenderer>();
+        }
+
+        // Set LineRenderer's positions
+        lineRenderer.positionCount = nodes.Count;
+        lineRenderer.useWorldSpace = false;
+
+        for (int i = 0; i < nodes.Count; i ++)
+        {
+            lineRenderer.SetPosition(i, new Vector3(nodes[i].Tile.WorldPosition.x, nodes[i].Tile.WorldPosition.y, 0));
+        }
+        if (!isPreview)
+        {
+            lineRenderers.Add(lineRenderer);
+        }
+    }
+
+    /// <summary>
+    /// Creates the arrows, colors them and stuff
+    /// </summary>
+    /// <param name="path"></param>
+    /// <param name="pathNodes"></param>
+    /// <param name="isPreview"></param>
+    public void AddArrowVisualizer(List<Node> path, List<Node> pathNodes, bool isPreview = false)
+    {
+        List<Node> nodes = new List<Node>(path);
+        nodes = Pathfinding.Instance.RemoveRevisits(nodes);
+        nodes.Reverse();
+
+        List<Vector2> newPoints = new List<Vector2>();
+        List<MovingObject> newMovingObjects = new List<MovingObject>();
+        int nodeCount = nodes.Count;
+        for (int i = 0; i < nodeCount; i++)
+        {
+            // Points are all the position that make up the path
+            // Make a point with every position.
+            newPoints.Add((Vector2)nodes[i].Tile.WorldPosition);
+
+            // Adds moving objects
+            // Does not add a moving object for the last point because there is no more path to visualize after the last point/node
+            if (i < nodeCount -1)
+            {
+                MovingObject newMovingObject;
+                if (isPreview)
+                {
+                    newMovingObject = Instantiate(movingObject, previewVisualizersTransform);
+
+                } else
+                {
+                    newMovingObject = Instantiate(movingObject, movingPointsTransform);
+                }
+                newMovingObject.GetComponent<SpriteRenderer>().sortingOrder = 3;
+                newMovingObject.transform.rotation = GetRotation(nodes[i].GridPosition, nodes[i + 1].GridPosition);
+                newMovingObjects.Add(newMovingObject);
+            }
+        }
+
+        newMovingObjects = ColorPoints(newMovingObjects, path, pathNodes);
+        if (!isPreview)
+        {
+            points.Add(newPoints);
+            activePathMovingObjects.Add(newMovingObjects);
+        } else
+        {
+            previewPoints = newPoints;
+            previewPathMovingObjects = newMovingObjects;
+        }
+    }
+
+    private Quaternion GetRotation(Vector2Int point1, Vector2Int point2)
+    {
+        // Calculate the direction vector from point1 to point2
+        Vector2 direction = (point2 - point1);
+
+        // Use LookRotation to calculate the rotation
+        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        return Quaternion.Euler(new Vector3(0f, 0f, angle));
+    }
+
+    private List<MovingObject> ColorPoints(List<MovingObject> movingObjects, List<Node> path, List<Node> pathNodes)
+    {
+        List<Node> nodes = new List<Node>(path);
+        nodes = Pathfinding.Instance.RemoveRevisits(nodes);
+        nodes.Reverse();
+        List<Vector2Int> visitedPositions = new List<Vector2Int>();
+        int currentColor = 0;
+        for (int i = 0; i < movingObjects.Count; i++)
+        {
+            // increment movingObjects color for each path Node
+            if (nodes[i].GridPosition == pathNodes[1].GridPosition && // Check if current path node is on a path Node
+                !visitedPositions.Contains(nodes[i].GridPosition)) // Check that current path node is not an already visited position.
+            {
+                visitedPositions.Add(nodes[i].GridPosition);
+                currentColor++;
+            }
+
+            movingObjects[i].SetColor(pathColors[currentColor]);
+        }
+        return movingObjects;
+    }
+
+    /// <summary>
+    /// Colors tiles using the TileManager. Should be replaced with a LineRenderer later on for better diagonals.
+    /// </summary>
+    /// <param name="path"></param>
+    /// <param name="pathNodes"></param>
+    public void ColorPathTiles(List<Node> path, List<Node> pathNodes, Color color = default)
+    {
+        List<Node> nodes = new List<Node>(path);
+        Color pathColor = Color.red;
+        if (color != default)
+        {
+            pathColor = color;
+        }
+        int pathCount = nodes.Count;
+        for (int i = 0; i < pathCount; i++)
+        {
+            TileManager.Instance.ColorTile(nodes[i].GridPosition, pathColor);
+        }
+
+        for (int i = 0; i < pathNodes.Count; i++)
+        {
+            TileManager.Instance.ColorTile(pathNodes[i].GridPosition, Color.blue);
+        }
+    }
+}
