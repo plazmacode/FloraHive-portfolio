@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml;
 using UnityEngine;
 
 /// <summary>
@@ -340,6 +341,86 @@ public class Pathfinding : Singleton<Pathfinding>
         //Debug.Log("Cannot get unblocked position"); //Uncomment this for debugging.
         
         return null;
+    }
+
+    /// <summary>
+    /// Get a random node accessible from multiple nodes. Returns highest distance node if failed to get node within distance.
+    /// </summary>
+    /// <param name="checkNodes">Nodes access is being checked against</param>
+    /// <param name="allowedNodes"></param>
+    /// <param name="blockedNodes"></param>
+    /// <param name="minDistance"></param>
+    /// <param name="maxDistance"></param>
+    /// <returns>The random Node that is accessible, Null on failure</returns>
+    public Node GetRandomMultiAccessibleNode(List<Node> checkNodes, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, int minDistance = 0, int maxDistance = int.MaxValue)
+    {
+        bool blocked = true;
+        Node randomNode;
+        int loop = 0;
+
+        Dictionary<Vector2Int, Node> allowedNodesCopy = new Dictionary<Vector2Int, Node>(allowedNodes);
+        Dictionary<Node, int> accessibleButWrongDistancePaths = new Dictionary<Node, int>();
+
+        // Runs through every entry on allowed nodes copy, until empty or a path has been confirmed
+        while (blocked && loop < 1000)
+        {
+            loop++;
+
+            randomNode = GetRandomNode(allowedNodesCopy);
+
+            // Discards if the random node is in the checkNodes list.
+            if (checkNodes.Contains(randomNode))
+            {
+                allowedNodesCopy.Remove(randomNode.GridPosition);
+                continue;
+            }
+
+            // Check if every node in checkNodes is accessible and has correct distance.
+            bool checkNodeFailed = false;
+            int nodeCheckPathSum = 0;
+            for (int i = 0; i < checkNodes.Count; i++)
+            {
+                List<Node> checkPath = AStar.Instance.GetPath(randomNode, checkNodes[i], allowedNodes, blockedNodes);
+
+                // check if node failed being accessible or wrong distance
+                if (checkPath == null || checkPath.Count < minDistance || checkPath.Count > maxDistance)
+                {
+                    checkNodeFailed = true;
+
+                    // Adds non-null path to list of returnable paths
+                    if (checkPath != null)
+                    {
+                        nodeCheckPathSum += checkPath.Count;
+                        accessibleButWrongDistancePaths[randomNode] = nodeCheckPathSum;
+                    }
+                }
+            }
+
+            if (!checkNodeFailed)
+            {
+                // RETURNS CORRECT NODE
+                return randomNode;
+            }
+
+            allowedNodesCopy.Remove(randomNode.GridPosition);
+
+            if (allowedNodesCopy.Count == 0)
+            {
+                blocked = false;
+            }
+        }
+
+        //Debug.Log("Cannot get unblocked position"); //Uncomment this for debugging.
+
+        if (accessibleButWrongDistancePaths.Count == 0)
+        {
+            // Every path failed
+            return null;
+        }
+
+        // Returns the longest of the failed paths
+        Node highestPathSumNode = accessibleButWrongDistancePaths.OrderByDescending(kv => kv.Value).First().Key;
+        return highestPathSumNode;
     }
 
     /// <summary>
