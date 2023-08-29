@@ -32,7 +32,7 @@ public class TileValue
         get
         {
             TileBonus temp;
-            TerrainManager.Instance.TileBonuses.TryGetValue(GridPosition, out temp);
+            TileObjectManager.Instance.TileBonuses.TryGetValue(GridPosition, out temp);
             return temp;
         }
     }

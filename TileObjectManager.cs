@@ -2,19 +2,17 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
 /// Used for placing and updating Tile Bonuses, & Base Pickups maybe more stuff in the future.
 /// </summary>
-public class TerrainManager : Singleton<TerrainManager>
+public class TileObjectManager : Singleton<TileObjectManager>
 {
-    // TODO: Add UI to show pickup damage
-
-    // Could be renamed to TileObjectManager? if BasePickups seem to distinct from "terrain-management"
-
     [SerializeField] private GameObject tileBonusPrefab;
     [SerializeField] private BasePickup basePickupPrefab;
+
     public Dictionary<Vector2Int, TileBonus> TileBonuses { get; set; } = new Dictionary<Vector2Int, TileBonus>();
 
 
@@ -28,7 +26,6 @@ public class TerrainManager : Singleton<TerrainManager>
 
     private int maxPickups = 3;
     public int WavesBetweenPickupSpawns { get; set; } = 3;
-
 
     private void Start()
     {
@@ -112,7 +109,7 @@ public class TerrainManager : Singleton<TerrainManager>
             {
                 checkNodes.Add(Pathfinding.Instance.GetNode(basePickups[i].GridPosition));
             }
-            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 25).GridPosition;
+            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 10).GridPosition;
 
             BasePickup basePickup = Instantiate(basePickupPrefab, transform);
             basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);

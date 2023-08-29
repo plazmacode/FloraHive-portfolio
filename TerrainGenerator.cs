@@ -223,9 +223,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     private void GenerateTileBonuses()
     {
-        TerrainManager.Instance.transform.DestroyChildren();
-        TerrainManager.Instance.TileBonuses.Clear();
-        TerrainManager.Instance.PlaceTileBonus(openGrassTiles, 5);
+        TileObjectManager.Instance.transform.DestroyChildren();
+        TileObjectManager.Instance.TileBonuses.Clear();
+        TileObjectManager.Instance.PlaceTileBonus(openGrassTiles, 5);
     }
 
     /// <summary>
