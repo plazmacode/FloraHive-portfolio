@@ -149,6 +149,9 @@ public class PathVisualizer : Singleton<PathVisualizer>
     public void DisablePreviewPath()
     {
         previewVisualizersTransform.DestroyChildren();
+        ClearAllVisualizers();
+        AddArrowVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.EnemyPathTargetNodes);
+        AddLine(WaveManager.Instance.EnemyPath);
         PreviewEnabled = false;
     }
 
