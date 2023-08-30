@@ -95,6 +95,7 @@ public class PathManager : Singleton<PathManager>
         {
             movementList = FindOrthogonalNeighbors(movementList);
         }
+        PathVisualizer.Instance.EnablePreviewPath();
         TileManager.Instance.ColorTiles(movementList, Color.green);
     }
 
