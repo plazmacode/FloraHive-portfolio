@@ -22,6 +22,8 @@ public class PathVisualizer : Singleton<PathVisualizer>
 
     [SerializeField] private List<Color> pathColors = new List<Color>();
 
+    [SerializeField] private TileMarker tileMarkerPrefab;
+
 
     private List<List<Vector2>> points = new List<List<Vector2>>();
 
@@ -135,6 +137,15 @@ public class PathVisualizer : Singleton<PathVisualizer>
             previewInterpolateAmount = (previewInterpolateAmount + Time.deltaTime * pathSpeed) % 1f;
             previewPathMovingObjects[i].transform.position = Vector2.Lerp(previewPoints[i], previewPoints[i + 1], previewInterpolateAmount);
         }
+    }
+
+    public void CreateTileMarker(Vector2Int gridPosition, Color color, int maxAliveTime)
+    {
+        TileMarker tileMarker = Instantiate(tileMarkerPrefab, transform);
+        tileMarker.MaxAliveTime = maxAliveTime;
+        tileMarker.MarkerColor = color;
+        tileMarker.transform.position = TileManager.Instance.GetTileWorldCenter(gridPosition);
+        tileMarker.Init();
     }
 
     /// <summary>
