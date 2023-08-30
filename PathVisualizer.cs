@@ -33,6 +33,8 @@ public class PathVisualizer : Singleton<PathVisualizer>
     private List<LineRenderer> lineRenderers = new List<LineRenderer>();
 
     private bool previewEnabled = false;
+    private bool towerMovementPreview = false;
+    private bool baseMovementPreview = false;
 
     private float interpolateAmount;
     private float previewInterpolateAmount;
@@ -69,14 +71,29 @@ public class PathVisualizer : Singleton<PathVisualizer>
             List<Node> previewPath;
 
             Dictionary<Vector2Int, Node> EnemyFilteredNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, WaveManager.Instance.AllowedNodesFilterEnemy);
+            List<Node> targetPath = new List<Node>(WaveManager.Instance.EnemyPathTargetNodes);
 
             // Add hovered tile to blocked nodes
             if (MouseManager.Instance.CurrentTile != null)
             {
-                EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+                if (baseMovementPreview && PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
+                {
+                    targetPath[targetPath.Count-1] = Pathfinding.Instance.GetNode(MouseManager.Instance.CurrentTile.GridPosition);
+                } 
+                else if (!baseMovementPreview)
+                {
+                    if (!towerMovementPreview)
+                    {
+                        EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+                    }
+                    else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
+                    {
+                        EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+                    }
+                }
             }
 
-            (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, WaveManager.Instance.EnemyPathTargetNodes, EnemyFilteredNodes);
+            (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
             if (!previewIsBlocked)
             {
                 UIManager.Instance.CentralInfoUI.SetActive(false); // TODO: move UIManager referencing code to UI manager?
@@ -124,9 +141,14 @@ public class PathVisualizer : Singleton<PathVisualizer>
     /// Colors the active paths grey, and creates a preview path based on hovered tile. <br></br>
     /// Recolor of active path happens as long as you cannot deselect?
     /// </summary>
-    public void EnablePreviewPath()
+    /// <param name="towerMovement">bool for disabling preview when mouse outside movement range</param>
+    /// <param name="baseMovement">bool for using base movement preview</param>
+    public void EnablePreviewPath(bool towerMovement = false, bool baseMovement = false)
     {
         Color greyColor = new Color(0.1f, 0.1f, 0.1f, 0.6f);
+
+        towerMovementPreview = towerMovement;
+        baseMovementPreview = baseMovement;
 
         for (int i = 0; i < lineRenderers.Count; i++)
         {

@@ -16,6 +16,7 @@ public class PathManager : Singleton<PathManager>
 
     List<Node> movementList = new List<Node>();
 
+    public List<Node> MovementList { get => movementList; set => movementList = value; }
 
     public (bool, List<Node>) CheckPath(List<Node> allowedNodesFilter, List<Node> pathNodes, Dictionary<Vector2Int, Node> allowedNodes = null)
     {
@@ -88,15 +89,15 @@ public class PathManager : Singleton<PathManager>
     /// </summary>
     /// <param name="startNode"></param>
     /// <param name="range"></param>
-    public void HighlightMovement(Node startNode, int range)
+    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false)
     {
-        movementList.Add(startNode);
+        MovementList.Add(startNode);
         for (int i = 0; i < range; i++)
         {
-            movementList = FindOrthogonalNeighbors(movementList);
+            MovementList = FindOrthogonalNeighbors(MovementList);
         }
-        PathVisualizer.Instance.EnablePreviewPath();
-        TileManager.Instance.ColorTiles(movementList, Color.green);
+        PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
+        TileManager.Instance.ColorTiles(MovementList, Color.green);
     }
 
     /// <summary>
@@ -104,8 +105,8 @@ public class PathManager : Singleton<PathManager>
     /// </summary>
     public void ClearHighlightMovement()
     {
-        TileManager.Instance.ColorTiles(movementList, Color.white);
-        movementList.Clear();
+        TileManager.Instance.ColorTiles(MovementList, Color.white);
+        MovementList.Clear();
     }
 
     /// <summary>
@@ -115,7 +116,7 @@ public class PathManager : Singleton<PathManager>
     /// <returns></returns>
     public bool CheckMovement(Node node)
     {
-        if (movementList.Contains(node))
+        if (MovementList.Contains(node))
         {
             return true;
         }
