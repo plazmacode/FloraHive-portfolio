@@ -26,6 +26,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     private int maxPickups = 3;
     public int WavesBetweenPickupSpawns { get; set; } = 3;
+    public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
 
     private void Start()
     {
@@ -94,7 +95,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     public void SpawnPickup()
     {
-        if (basePickups.Count < maxPickups)
+        if (BasePickups.Count < maxPickups)
         {
             // Update allowed nodes pickups can be spawned on
             allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilterPickup);
@@ -105,16 +106,16 @@ public class TileObjectManager : Singleton<TileObjectManager>
             List<Node> checkNodes = new List<Node>();
             checkNodes.Add(WaveManager.Instance.EnemyPathTargetNodes.Last());
 
-            for (int i = 0; i < basePickups.Count; i++)
+            for (int i = 0; i < BasePickups.Count; i++)
             {
-                checkNodes.Add(Pathfinding.Instance.GetNode(basePickups[i].GridPosition));
+                checkNodes.Add(Pathfinding.Instance.GetNode(BasePickups[i].GridPosition));
             }
             Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 10).GridPosition;
 
             BasePickup basePickup = Instantiate(basePickupPrefab, transform);
             basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
             basePickup.GridPosition = pos;
-            basePickups.Add(basePickup);
+            BasePickups.Add(basePickup);
         }
     }
 }
