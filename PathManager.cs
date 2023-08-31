@@ -72,7 +72,7 @@ public class PathManager : Singleton<PathManager>
                         Pathfinding.Instance.AllNodes.TryGetValue(new Vector2Int(node.GridPosition.x + x, node.GridPosition.y + y), out neighbor);
                         if (neighbor != null)
                         {
-                            if (!neighbor.Tile.IsPermanentObstacle && !neighbor.Tile.HasObstacle && !neighbor.Tile.HasTower && !newList.Contains(neighbor))
+                            if (!neighbor.Tile.IsPermanentObstacle && !neighbor.Tile.HasObstacle && !newList.Contains(neighbor))
                             {
                                 newList.Add(neighbor);
                             }
