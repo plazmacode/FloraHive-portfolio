@@ -80,17 +80,22 @@ public class PathVisualizer : Singleton<PathVisualizer>
             {
                 if (baseMovementPreview && PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
                 {
+                    // Move base preview
                     targetPath[targetPath.Count-1] = Pathfinding.Instance.GetNode(MouseManager.Instance.CurrentTile.GridPosition);
                 } 
                 else if (!baseMovementPreview)
                 {
                     if (!towerMovementPreview)
                     {
+                        // block preview node on tower placement
                         EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
                     }
                     else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
                     {
+                        // block preview node if inside movement range
                         EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+                        // unblock original position.
+                        EnemyFilteredNodes.Add(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
                     }
                 }
             }
