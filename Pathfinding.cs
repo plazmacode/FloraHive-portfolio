@@ -311,7 +311,7 @@ public class Pathfinding : Singleton<Pathfinding>
     /// <param name="minDistance"></param>
     /// <param name="maxDistance"></param>
     /// <returns>The random Node that is accessible, Null on failure</returns>
-    public Node GetRandomAccessibleNode(Node checkNode, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, int minDistance = 0, int maxDistance = int.MaxValue)
+    public Node GetRandomAccessibleNode(Node checkNode, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, int minDistance = 0, int maxDistance = int.MaxValue, List<Node> excludedNodes = null)
     {
         bool blocked = true;
         Node randomNode;
@@ -319,12 +319,22 @@ public class Pathfinding : Singleton<Pathfinding>
 
         Dictionary<Vector2Int, Node> allowedNodesCopy = new Dictionary<Vector2Int, Node>(allowedNodes);
 
+        if (excludedNodes != null)
+        {
+            // Remove excluded nodes. Used for preventing supplyStation spawn on spawner.
+            for (int i = 0; i < excludedNodes.Count; i++)
+            {
+                allowedNodesCopy.Remove(excludedNodes[i].GridPosition);
+            }
+        }
+
         // Runs through every entry on allowed nodes copy, until empty or a path has been confirmed
         while (blocked && loop < 1000)
         {
             loop++;
 
             randomNode = GetRandomNode(allowedNodesCopy);
+
             List<Node> checkPath = AStar.Instance.GetPath(randomNode, checkNode, allowedNodes, blockedNodes);
 
             if (checkPath != null && checkPath.Count > minDistance && checkPath.Count < maxDistance)
