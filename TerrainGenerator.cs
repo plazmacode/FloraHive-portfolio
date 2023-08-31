@@ -115,11 +115,20 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             TerrainTypes.Add("defaultTerrain", new TerrainType());
 
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, terrainSprites.GrassTiles);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, terrainSprites.GrassTiles);
+            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.34f, 0.66f, terrainSprites.GrassTiles);
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
             TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
         }
+
+        // OLD TERRAIN
+        TerrainTypes.Add("closedTerrain", new TerrainType());
+
+        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.57f, 0.6f, terrainSprites.GrassTiles);
+        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, terrainSprites.GrassTiles);
+        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
+        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
+        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
     }
 
     void Start()

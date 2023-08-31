@@ -35,14 +35,16 @@ public class TerrainDebugUI : MonoBehaviour
     private void InstantiateSeedInput()
     {
         GameObject seedInputField = Instantiate(inputFieldPrefab, leftSide);
+        seedInputField.transform.position -= new Vector3(0, -100, 0);
         seedInputField.GetComponent<TMP_InputField>().text = TerrainGenerator.Instance.TerrainSeed.ToString();
         seedInputField.GetComponent<TMP_InputField>().onValueChanged.AddListener(UpdateTerrainSeed);
     }
 
     private void InstantiateOffsetSlider()
     {
-        GameObject OffsetToggle = Instantiate(togglePrefab, rightSide);
-        int yPosition = slidersWithText.Count * -20; // Set y position to fit below the sliders
+        GameObject OffsetToggle = Instantiate(togglePrefab, leftSide);
+        OffsetToggle.transform.position -= new Vector3(-50, 0, 0);
+        int yPosition = slidersWithText.Count * -40; // Set y position to fit below the sliders
 
         OffsetToggle.GetComponentInChildren<Text>().text = "Keep Random Offset";
         OffsetToggle.GetComponent<Toggle>().isOn = TerrainGenerator.Instance.KeepRandomOffset;
@@ -71,8 +73,8 @@ public class TerrainDebugUI : MonoBehaviour
             // save settings name for easier access
             string currentSettingsName = TerrainGenerator.Instance.TerrainNoiseNames[currentSettingsIndex];
             int currentIndex = i; // Value must be stored here for the AddListener delegate to work.
-            GameObject thresholdSlider = Instantiate(sliderWithTextPrefab, rightSide);
-            GameObject scaleSlider = Instantiate(sliderWithTextPrefab, rightSide);
+            GameObject thresholdSlider = Instantiate(sliderWithTextPrefab, leftSide);
+            GameObject scaleSlider = Instantiate(sliderWithTextPrefab, leftSide);
 
             // Set the initial text
             thresholdSlider.GetComponentInChildren<TextMeshProUGUI>().text = currentSettingsName + " threshold: " + TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].Threshold.ToString();
@@ -80,11 +82,11 @@ public class TerrainDebugUI : MonoBehaviour
 
             // Set the position of the prefab
             RectTransform thresholdTransform = thresholdSlider.GetComponent<RectTransform>();
-            int yPosition = i * -20;
+            int yPosition = i * -40;
             thresholdTransform.localPosition = new Vector3(thresholdTransform.localPosition.x, yPosition, thresholdTransform.localPosition.z);
 
             RectTransform scaleTransform = scaleSlider.GetComponent<RectTransform>();
-            scaleTransform.localPosition = new Vector3(scaleTransform.localPosition.x, yPosition - 20, scaleTransform.localPosition.z);
+            scaleTransform.localPosition = new Vector3(scaleTransform.localPosition.x, yPosition - 40, scaleTransform.localPosition.z);
 
             // Set the sliders value and add the onValueChanged to call UpdateTerrainNoiseSettings()
             thresholdSlider.GetComponentInChildren<Slider>().value = TerrainGenerator.Instance.TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[currentSettingsName].Threshold;
