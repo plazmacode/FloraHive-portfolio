@@ -186,6 +186,10 @@ public class PathVisualizer : Singleton<PathVisualizer>
         AddArrowVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.EnemyPathTargetNodes);
         AddLine(WaveManager.Instance.EnemyPath);
         PreviewEnabled = false;
+        if (baseMovementPreview || towerMovementPreview)
+        {
+            UIManager.Instance.CentralInfoUI.SetActive(false);
+        }
     }
 
     /// <summary>
