@@ -38,7 +38,7 @@ public class PathVisualizer : Singleton<PathVisualizer>
     private bool towerMovementPreview = false;
     private bool baseMovementPreview = false;
 
-    private float interpolateAmount;
+    private List<float> interpolateAmount = new List<float>();
     private float previewInterpolateAmount;
 
     public bool PreviewEnabled { get => previewEnabled; set => previewEnabled = value; }
@@ -48,6 +48,7 @@ public class PathVisualizer : Singleton<PathVisualizer>
     /// </summary>
     public void ClearAllVisualizers()
     {
+        interpolateAmount.Clear();
         movingPointsTransform.DestroyChildren();
         lineRenderersTransform.DestroyChildren();
 
@@ -128,11 +129,11 @@ public class PathVisualizer : Singleton<PathVisualizer>
         // Update moving arrows
         for (int j = 0; j < points.Count; j++)
         {
-            interpolateAmount = (interpolateAmount + Time.deltaTime * pathSpeed) % 1f;
+            interpolateAmount[j] = (interpolateAmount[j] + Time.deltaTime * pathSpeed) % 1f;
 
             for (int i = 0; i < points[j].Count - 1; i++)
             {
-                activePathMovingObjects[j][i].transform.position = Vector2.Lerp(points[j][i], points[j][i + 1], interpolateAmount);
+                activePathMovingObjects[j][i].transform.position = Vector2.Lerp(points[j][i], points[j][i + 1], interpolateAmount[j]);
             }
         }
 
@@ -245,6 +246,7 @@ public class PathVisualizer : Singleton<PathVisualizer>
     /// <param name="isPreview"></param>
     public void AddArrowVisualizer(List<Node> path, List<Node> pathNodes, bool isPreview = false)
     {
+        interpolateAmount.Add(0);
         List<Node> nodes = new List<Node>(path);
         nodes = Pathfinding.Instance.RemoveRevisits(nodes);
         nodes.Reverse();
