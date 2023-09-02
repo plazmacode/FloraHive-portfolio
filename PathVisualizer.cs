@@ -92,10 +92,10 @@ public class PathVisualizer : Singleton<PathVisualizer>
                     }
                     else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
                     {
-                        // block preview node if inside movement range
-                        EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
                         // unblock original position.
                         EnemyFilteredNodes.Add(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
+                        // block preview node if inside movement range
+                        EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
                     }
                 }
             }
@@ -103,7 +103,7 @@ public class PathVisualizer : Singleton<PathVisualizer>
             (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
             if (!previewIsBlocked)
             {
-                UIManager.Instance.CentralInfoUI.SetActive(false); // TODO: move UIManager referencing code to UI manager?
+                UIManager.Instance.CentralInfoUI.SetActive(false);
                 //AddVisualizer(previewPath, WaveManager.Instance.PathNodes, true); // this breaks the game 
                 AddLine(previewPath, true);
             }
@@ -191,10 +191,7 @@ public class PathVisualizer : Singleton<PathVisualizer>
         AddArrowVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.EnemyPathTargetNodes);
         AddLine(WaveManager.Instance.EnemyPath);
         PreviewEnabled = false;
-        if (baseMovementPreview || towerMovementPreview)
-        {
-            UIManager.Instance.CentralInfoUI.SetActive(false);
-        }
+        WaveManager.Instance.RecalculateEnemyPath(); // Updates path blocked ui
     }
 
     /// <summary>
