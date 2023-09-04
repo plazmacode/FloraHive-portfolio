@@ -89,15 +89,20 @@ public class PathManager : Singleton<PathManager>
     /// </summary>
     /// <param name="startNode"></param>
     /// <param name="range"></param>
-    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false)
+    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default)
     {
+        if (color == default)
+        {
+            color = Color.green;
+        }
+
         MovementList.Add(startNode);
         for (int i = 0; i < range; i++)
         {
             MovementList = FindOrthogonalNeighbors(MovementList);
         }
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
-        TileManager.Instance.ColorTiles(MovementList, Color.green);
+        TileManager.Instance.ColorTiles(MovementList, color);
     }
 
     /// <summary>
