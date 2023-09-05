@@ -101,17 +101,20 @@ public class PathVisualizer : Singleton<PathVisualizer>
                 }
             }
 
-            (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
-            if (!previewIsBlocked)
+            if (GameManager.Instance.State != GameState.Win && GameManager.Instance.State != GameState.Lose)
             {
-                UIManager.Instance.CentralInfoUI.SetActive(false);
-                //AddVisualizer(previewPath, WaveManager.Instance.PathNodes, true); // this breaks the game 
-                AddLine(previewPath, true);
-            }
-            else
-            {
-                UIManager.Instance.CentralInfoUI.SetActive(true);
-                UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
+                (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
+                if (!previewIsBlocked)
+                {
+                    UIManager.Instance.CentralInfoUI.SetActive(false);
+                    //AddVisualizer(previewPath, WaveManager.Instance.PathNodes, true); // this breaks the game 
+                    AddLine(previewPath, true);
+                }
+                else
+                {
+                    UIManager.Instance.CentralInfoUI.SetActive(true);
+                    UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
+                }
             }
         }
     }
