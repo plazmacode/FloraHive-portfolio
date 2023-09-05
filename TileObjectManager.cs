@@ -110,7 +110,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
             {
                 checkNodes.Add(Pathfinding.Instance.GetNode(BasePickups[i].GridPosition));
             }
-            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 10).GridPosition;
+            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 5, 12).GridPosition;
 
             BasePickup basePickup = Instantiate(basePickupPrefab, transform);
             basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
