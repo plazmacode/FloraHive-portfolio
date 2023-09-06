@@ -321,7 +321,7 @@ public class Pathfinding : Singleton<Pathfinding>
 
         if (excludedNodes != null)
         {
-            // Remove excluded nodes. Used for preventing supplyStation spawn on spawner.
+            // Remove excluded nodes. Used for preventing supplyStation spawn on spawner/base.
             for (int i = 0; i < excludedNodes.Count; i++)
             {
                 allowedNodesCopy.Remove(excludedNodes[i].GridPosition);
