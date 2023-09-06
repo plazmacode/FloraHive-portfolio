@@ -104,7 +104,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     public void SpawnPickup()
     {
-        if (BasePickups.Count < maxPickups+100)
+        if (BasePickups.Count < maxPickups)
         {
             // Update allowed nodes pickups can be spawned on
             allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilterPickup);
