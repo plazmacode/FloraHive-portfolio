@@ -362,7 +362,7 @@ public class Pathfinding : Singleton<Pathfinding>
     /// <param name="minDistance"></param>
     /// <param name="maxDistance"></param>
     /// <returns>The random Node that is accessible, Null on failure</returns>
-    public Node GetRandomMultiAccessibleNode(List<Node> checkNodes, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, int minDistance = 0, int maxDistance = int.MaxValue)
+    public Node GetRandomMultiAccessibleNode(List<Node> checkNodes, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, int minDistance = 0, int maxDistance = int.MaxValue, List<Node> excludedNodes = null)
     {
         bool blocked = true;
         Node randomNode;
@@ -370,6 +370,14 @@ public class Pathfinding : Singleton<Pathfinding>
 
         Dictionary<Vector2Int, Node> allowedNodesCopy = new Dictionary<Vector2Int, Node>(allowedNodes);
         Dictionary<Node, int> accessibleButWrongDistancePaths = new Dictionary<Node, int>();
+
+        if (excludedNodes != null)
+        {
+            for (int i = 0; i < excludedNodes.Count; i++)
+            {
+                allowedNodesCopy.Remove(excludedNodes[i].GridPosition);
+            }
+        }
 
         // Runs through every entry on allowed nodes copy, until empty or a path has been confirmed
         while (blocked && loop < 1000)
