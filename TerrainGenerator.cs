@@ -98,6 +98,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
     public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
     public TerrainSpritesScriptableObject TerrainSprites { get => terrainSprites; set => terrainSprites = value; }
+    public Dictionary<string, List<Vector2Int>> TileObjectTerrain { get => tileObjectTerrain; set => tileObjectTerrain = value; }
+    public List<TileObject> TileObjects { get => tileObjects; set => tileObjects = value; }
 
     private void Awake()
     {
@@ -179,7 +181,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
         walkableTerrain.Clear();
-        tileObjectTerrain.Clear();
+        TileObjectTerrain.Clear();
         allTileObjectTerrain.Clear();
         openGrassTiles.Clear();
 
@@ -484,9 +486,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
         }
 
-        if (!tileObjectTerrain.TryAdd(obstacleName, obstacles))
+        if (!TileObjectTerrain.TryAdd(obstacleName, obstacles))
         {
-            tileObjectTerrain[obstacleName].AddRange(obstacles);
+            TileObjectTerrain[obstacleName].AddRange(obstacles);
 
         }
 
@@ -508,7 +510,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             for (int i = 0; i < positions.Count; i++)
             {
-                TileObject tileObject = Instantiate(tileObjects.Find(x => x.name == tileObjectName), transform);
+                TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectName), transform);
 
                 // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
                 tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(positions[i]);
@@ -519,18 +521,18 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
         } else
         {
-            foreach (string tileObjectString in tileObjectTerrain.Keys)
+            foreach (string tileObjectString in TileObjectTerrain.Keys)
             {
-                for (int i = 0; i < tileObjectTerrain[tileObjectString].Count; i++)
+                for (int i = 0; i < TileObjectTerrain[tileObjectString].Count; i++)
                 {
-                    TileObject tileObject = Instantiate(tileObjects.Find(x => x.name == tileObjectString), transform);
+                    TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectString), transform);
 
                     // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
-                    tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(tileObjectTerrain[tileObjectString][i]);
+                    tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(TileObjectTerrain[tileObjectString][i]);
 
-                    tileObject.GetComponent<SpriteRenderer>().sortingOrder = -tileObjectTerrain[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
+                    tileObject.GetComponent<SpriteRenderer>().sortingOrder = -TileObjectTerrain[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
 
-                    openGrassTiles.Remove(tileObjectTerrain[tileObjectString][i]);
+                    openGrassTiles.Remove(TileObjectTerrain[tileObjectString][i]);
                 }
             }
         }
