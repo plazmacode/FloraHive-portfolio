@@ -190,12 +190,15 @@ public class PathVisualizer : Singleton<PathVisualizer>
     /// </summary>
     public void DisablePreviewPath()
     {
-        PreviewEnabled = false;
-        previewVisualizersTransform.DestroyChildren();
-        ClearAllVisualizers();
-        AddArrowVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.EnemyPathTargetNodes);
-        AddLine(WaveManager.Instance.EnemyPath);
-        WaveManager.Instance.RecalculateEnemyPath(); // Updates path blocked ui
+        if (previewEnabled)
+        {
+            PreviewEnabled = false;
+            previewVisualizersTransform.DestroyChildren();
+            ClearAllVisualizers();
+            AddArrowVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.EnemyPathTargetNodes);
+            AddLine(WaveManager.Instance.EnemyPath);
+            WaveManager.Instance.RecalculateEnemyPath(); // Updates path blocked ui
+        }
     }
 
     /// <summary>
