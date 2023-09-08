@@ -1,3 +1,4 @@
+using DG.Tweening;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -93,6 +94,14 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.H))
+        {
+            SpawnPickup();
+        }
+    }
+
     public void SpawnPickup()
     {
         if (BasePickups.Count < maxPickups)
@@ -110,6 +119,11 @@ public class TileObjectManager : Singleton<TileObjectManager>
             {
                 checkNodes.Add(Pathfinding.Instance.GetNode(BasePickups[i].GridPosition));
             }
+
+            // Base buff pickup spawn on spawner ramp
+            // Bug not reproducible maybe fixed?
+            // If not fixed call GetExcludedPickupNodes() as paramter for GetRandomMultiAccessibleNode
+
             Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 5, 12).GridPosition;
 
             BasePickup basePickup = Instantiate(basePickupPrefab, transform);
@@ -117,5 +131,23 @@ public class TileObjectManager : Singleton<TileObjectManager>
             basePickup.GridPosition = pos;
             BasePickups.Add(basePickup);
         }
+    }
+
+    private List<Node> GetExcludedPickupNodes()
+    {
+        // Exclude spawner nodes
+        List<Node> excludedNodes = new List<Node>();
+        
+        for (int i = 0; i < LevelManager.Instance.Spawners.Count; i++)
+        {
+            excludedNodes.Add(LevelManager.Instance.Spawners[i].Node);
+        }
+
+        // Exlude supply station nodes
+        for (int i = 0; i < LevelManager.Instance.SupplyStations.Count; i++)
+        {
+            excludedNodes.Add(LevelManager.Instance.SupplyStations[i].Node);
+        }
+        return excludedNodes;
     }
 }
