@@ -96,10 +96,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.H))
-        {
-            SpawnPickup();
-        }
+         SpawnPickup();
     }
 
     public void SpawnPickup()

@@ -23,7 +23,13 @@ public class TileManager : Singleton<TileManager>
 
     void Awake()
     {
-        InitializeTileMap();
+        if (tileValues == null)
+        {
+            InitializeTileMap();
+        } else
+        {
+            ResetTilemap();
+        }
     }
     
     /// <summary>
