@@ -237,6 +237,13 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
                 repeat = false;
                 return;
             }
+
+            // NEW SEED
+            int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
+            TerrainRandom = new System.Random(currentSeed);
+            Debug.Log(currentSeed);
+            GenerateOffsets();
+
         }
         if (!repeat)
         {
