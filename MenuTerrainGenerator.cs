@@ -39,8 +39,6 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
     [SerializeField] private bool fillInaccessibleAreas;
 
-    [SerializeField] private float maxRemovedBeforeRegenerate = 0.5f;
-
     [SerializeField] private bool keepRandomOffset = true;
 
     [SerializeField] private float forestThreshold = 0.57f;
@@ -566,7 +564,6 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
     public List<BasePickup> CollectedBasePickups { get; set; } = new List<BasePickup>();
 
-    private int maxPickups = 3;
     public int WavesBetweenPickupSpawns { get; set; } = 3;
     public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
 

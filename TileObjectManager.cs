@@ -94,11 +94,6 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
-    private void Update()
-    {
-         SpawnPickup();
-    }
-
     public void SpawnPickup()
     {
         if (BasePickups.Count < maxPickups)
