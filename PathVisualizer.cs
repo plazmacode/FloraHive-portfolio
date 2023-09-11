@@ -3,13 +3,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.LowLevel;
 
 /// <summary>
 /// Takes a List of Nodes and renders an animated path along it. <br></br>
 /// Shows preview paths
 /// </summary>
-public class PathVisualizer : Singleton<PathVisualizer>
+public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, IPointerExitHandler
 {
     [SerializeField] private Transform movingPointsTransform;
     [SerializeField] private Transform lineRenderersTransform;
@@ -24,7 +25,6 @@ public class PathVisualizer : Singleton<PathVisualizer>
 
     [SerializeField] private TileMarker tileMarkerPrefab;
 
-
     private List<List<Vector2>> points = new List<List<Vector2>>();
 
     private List<Vector2> previewPoints = new List<Vector2>();
@@ -34,9 +34,12 @@ public class PathVisualizer : Singleton<PathVisualizer>
 
     private List<LineRenderer> lineRenderers = new List<LineRenderer>();
 
+    private bool sellPreivew = false;
     private bool previewEnabled = false;
     private bool towerMovementPreview = false;
     private bool baseMovementPreview = false;
+    private Color originalPathColor = new Color(0.1f, 0.1f, 0.1f, 0.6f);
+
 
     private List<float> interpolateAmount = new List<float>();
     private float previewInterpolateAmount;
@@ -68,7 +71,7 @@ public class PathVisualizer : Singleton<PathVisualizer>
     /// </summary>
     private void ShowPreviewPath()
     {
-        if (PreviewEnabled && GameManager.Instance.State != GameState.Lose)
+        if (PreviewEnabled && GameManager.Instance.State != GameState.Lose && !sellPreivew)
         {
             bool previewIsBlocked;
             List<Node> previewPath;
@@ -165,21 +168,19 @@ public class PathVisualizer : Singleton<PathVisualizer>
     /// <param name="baseMovement">bool for using base movement preview</param>
     public void EnablePreviewPath(bool towerMovement = false, bool baseMovement = false)
     {
-        Color greyColor = new Color(0.1f, 0.1f, 0.1f, 0.6f);
-
         towerMovementPreview = towerMovement;
         baseMovementPreview = baseMovement;
 
         for (int i = 0; i < lineRenderers.Count; i++)
         {
-            lineRenderers[i].startColor = greyColor;
-            lineRenderers[i].endColor = greyColor;
+            lineRenderers[i].startColor = originalPathColor;
+            lineRenderers[i].endColor = originalPathColor;
         }
         for (int i = 0; i < activePathMovingObjects.Count; i++)
         {
             for (int j = 0; j < activePathMovingObjects[i].Count; j++)
             {
-                activePathMovingObjects[i][j].SetColor(greyColor);
+                activePathMovingObjects[i][j].SetColor(originalPathColor);
             }
         }
         PreviewEnabled = true;
@@ -352,5 +353,66 @@ public class PathVisualizer : Singleton<PathVisualizer>
         {
             TileManager.Instance.ColorTile(pathNodes[i].GridPosition, Color.blue);
         }
+    }
+
+    public void EnablePreviewSell()
+    {
+        sellPreivew = true;
+
+        for (int i = 0; i < lineRenderers.Count; i++)
+        {
+            lineRenderers[i].startColor = originalPathColor;
+            lineRenderers[i].endColor = originalPathColor;
+        }
+        for (int i = 0; i < activePathMovingObjects.Count; i++)
+        {
+            for (int j = 0; j < activePathMovingObjects[i].Count; j++)
+            {
+                activePathMovingObjects[i][j].SetColor(originalPathColor);
+            }
+        }
+
+        bool previewIsBlocked;
+        List<Node> previewPath;
+
+        Dictionary<Vector2Int, Node> EnemyFilteredNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, WaveManager.Instance.AllowedNodesFilterEnemy);
+        List<Node> targetPath = new List<Node>(WaveManager.Instance.EnemyPathTargetNodes);
+            
+        EnemyFilteredNodes.Add(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
+
+        if (GameManager.Instance.State != GameState.Win && GameManager.Instance.State != GameState.Lose)
+        {
+            (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
+
+            if (!previewIsBlocked)
+            {
+                UIManager.Instance.CentralInfoUI.SetActive(false);
+                //AddArrowVisualizer(previewPath, previewPath, true); // this still breaks the game 
+                AddLine(previewPath, true);
+            }
+            else
+            {
+                UIManager.Instance.CentralInfoUI.SetActive(true);
+                UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
+            }
+
+        }
+    }
+
+    public void DisableSellPreivew()
+    {
+        sellPreivew = false;
+        lineRenderers.Clear();
+        lineRenderersTransform.DestroyChildren();
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+
     }
 }
