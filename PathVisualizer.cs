@@ -97,7 +97,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
                     else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
                     {
                         // unblock original position.
-                        EnemyFilteredNodes.Add(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
+                        EnemyFilteredNodes.TryAdd(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
                         // block preview node if inside movement range
                         EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
                     }
@@ -378,7 +378,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         Dictionary<Vector2Int, Node> EnemyFilteredNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, WaveManager.Instance.AllowedNodesFilterEnemy);
         List<Node> targetPath = new List<Node>(WaveManager.Instance.EnemyPathTargetNodes);
             
-        EnemyFilteredNodes.Add(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
+        EnemyFilteredNodes.TryAdd(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
 
         if (GameManager.Instance.State != GameState.Win && GameManager.Instance.State != GameState.Lose)
         {
