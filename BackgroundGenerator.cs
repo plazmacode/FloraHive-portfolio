@@ -9,28 +9,41 @@ public class BackgroundGenerator : MonoBehaviour
     [SerializeField] private int textureWidth = 512;
     [SerializeField] private int textureHeight = 512;
     [SerializeField] private float scale;
-    [SerializeField] private float scaling;
+    /// <summary>
+    /// Higher value makes the texture width height smaller (better performance) <br></br>
+    /// Keeps same width and height by using transform scale to increase size again.
+    /// </summary>
+    [SerializeField] private float performanceScaler;
+
+    [SerializeField] private float multipliedBrightness;
+    [SerializeField] private float addedBrightness;
+    [SerializeField] private float alpha;
+    [SerializeField] private float borderDarkness;
+
     [SerializeField] private float offsetMoveSpeed;
 
     private float offset;
 
     private void Start()
     {
+        textureWidth = (int)(textureWidth / performanceScaler);
+        textureHeight = (int)(textureHeight / performanceScaler);
         GenerateBackgroundTexture();
-        textureWidth = (int)(textureWidth / scaling);
-        textureHeight = (int)(textureHeight / scaling);
         //offset = Random.Range(-10000, 10000);
     }
 
     private void Update()
     {
-        //AnimateOffset();
-        //GenerateBackgroundTexture();
+        if (offsetMoveSpeed > 0)
+        {
+            AnimateOffset();
+            GenerateBackgroundTexture();
+        }
     }
 
     private void AnimateOffset()
     {
-        offset += Random.Range(offsetMoveSpeed / scaling, offsetMoveSpeed / scaling * 1.05f);
+        offset += Random.Range(offsetMoveSpeed / performanceScaler, offsetMoveSpeed / performanceScaler * 1.05f);
     }
 
     private void GenerateBackgroundTexture()
@@ -41,7 +54,7 @@ public class BackgroundGenerator : MonoBehaviour
 
         // Generate Perlin noise values and map them to colors
         Color[] pixels = new Color[textureWidth * textureHeight];
-
+        Vector2 center = new Vector2(textureWidth / 2f, textureHeight / 2f);
 
         for (int x = 0; x < textureWidth; x++)
         {
@@ -53,9 +66,21 @@ public class BackgroundGenerator : MonoBehaviour
                 (xCoord + offset),
                 (yCoord + offset)
             );
-                perlinValue *= 0.4f;
-                perlinValue += 0.2f;
-                // You can adjust the color mapping based on your desired result
+                perlinValue *= multipliedBrightness;
+                perlinValue += addedBrightness;
+
+                Vector2 pixelPosition = new Vector2(x, y);
+                float distanceFromCenter = Vector2.Distance(center, pixelPosition);
+
+                // Calculate the darkness based on the distance from the center
+                float darkness = borderDarkness - (distanceFromCenter / (textureWidth / 2f));
+                if (borderDarkness == 0)
+                {
+                    darkness = 1; // disable dark border
+                }
+                // Apply darkness to the color
+                perlinValue *= darkness;
+
                 Color color = new Color(perlinValue * 0.5f, perlinValue * 0.8f, perlinValue * 0.2f);
                 pixels[x + y * textureWidth] = color;
             }
@@ -74,7 +99,8 @@ public class BackgroundGenerator : MonoBehaviour
                 new Rect(0, 0, textureWidth, textureHeight),
                 new Vector2(0.5f, 0.5f)
             );
-            transform.localScale = new Vector2(scaling, scaling);
+            transform.localScale = new Vector2(performanceScaler, performanceScaler);
+            spriteRenderer.color = new Color(1, 1, 1, alpha);
         }
     }
 
