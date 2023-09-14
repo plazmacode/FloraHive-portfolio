@@ -98,13 +98,13 @@ public class PathManager : Singleton<PathManager>
         // Get tower 1 possible move nodes
         for (int i = 0; i < tower1.TowerScriptableObject.MovementRange; i++)
         {
-            tower1Moves = FindOrthogonalNeighbors(MovementList);
+            tower1Moves = FindOrthogonalNeighbors(tower1Moves);
         }
 
         // Get tower 2 possible move nodes
         for (int i = 0; i < tower2.TowerScriptableObject.MovementRange; i++)
         {
-            tower2Moves = FindOrthogonalNeighbors(MovementList);
+            tower2Moves = FindOrthogonalNeighbors(tower2Moves);
         }
 
         // Check that they can move to each other
