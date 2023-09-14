@@ -104,7 +104,7 @@ public class BackgroundGenerator : MonoBehaviour
         }
     }
 
-
+#if UNITY_EDITOR
     /// <summary>
     /// Yeah custom gizmos
     /// </summary>
@@ -126,4 +126,5 @@ public class BackgroundGenerator : MonoBehaviour
         labelPosition = transform.position + Vector3.right * size.x * 0.6f;
         Handles.Label(labelPosition, $"Height: {textureHeight}px", style);
     }
+#endif
 }
