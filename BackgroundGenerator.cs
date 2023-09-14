@@ -19,13 +19,13 @@ public class BackgroundGenerator : MonoBehaviour
         GenerateBackgroundTexture();
         textureWidth = (int)(textureWidth / scaling);
         textureHeight = (int)(textureHeight / scaling);
-        offset = Random.Range(-10000, 10000);
+        //offset = Random.Range(-10000, 10000);
     }
 
     private void Update()
     {
-        AnimateOffset();
-        GenerateBackgroundTexture();
+        //AnimateOffset();
+        //GenerateBackgroundTexture();
     }
 
     private void AnimateOffset()
