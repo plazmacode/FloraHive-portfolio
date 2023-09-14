@@ -84,6 +84,39 @@ public class PathManager : Singleton<PathManager>
         return newList;
     }
 
+    public bool CheckSwapMovement (Tower tower1, Tower tower2)
+    {
+        List<Node> tower1Moves = new List<Node>();
+        List<Node> tower2Moves = new List<Node>();
+
+        Node tower1Node = tower1.GridPosition.GetNode();
+        Node tower2Node = tower2.GridPosition.GetNode();
+
+        tower1Moves.Add(tower1Node);
+        tower2Moves.Add(tower2Node);
+
+        // Get tower 1 possible move nodes
+        for (int i = 0; i < tower1.TowerScriptableObject.MovementRange; i++)
+        {
+            tower1Moves = FindOrthogonalNeighbors(MovementList);
+        }
+
+        // Get tower 2 possible move nodes
+        for (int i = 0; i < tower2.TowerScriptableObject.MovementRange; i++)
+        {
+            tower2Moves = FindOrthogonalNeighbors(MovementList);
+        }
+
+        // Check that they can move to each other
+        if (tower1Moves.Contains(tower2Node) && tower2Moves.Contains(tower1Node))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+
     /// <summary>
     /// Colors tiles within movement range through orthogonal movement
     /// </summary>
