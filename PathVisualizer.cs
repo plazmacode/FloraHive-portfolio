@@ -31,6 +31,8 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
 
     private List<List<MovingObject>> activePathMovingObjects = new List<List<MovingObject>>();
     private List<MovingObject> previewPathMovingObjects = new List<MovingObject>();
+    
+    public TileValue OldHoveredTile { get; set; }
 
     private List<LineRenderer> lineRenderers = new List<LineRenderer>();
 
@@ -63,61 +65,58 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     private void Update()
     {
         UpdateVisualizers();
-        ShowPreviewPath();
+        CheckUpdatePreviewPath();
     }
 
     /// <summary>
     /// Creates a preview path by altering its own filtered list of allowed nodes by using the hovered tile.
     /// </summary>
-    private void ShowPreviewPath()
+    private void UpdatePreviewPath()
     {
-        if (PreviewEnabled && GameManager.Instance.State != GameState.Lose && !sellPreivew)
+        bool previewIsBlocked;
+        List<Node> previewPath;
+
+        Dictionary<Vector2Int, Node> EnemyFilteredNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, WaveManager.Instance.AllowedNodesFilterEnemy);
+        List<Node> targetPath = new List<Node>(WaveManager.Instance.EnemyPathTargetNodes);
+
+        // Add hovered tile to blocked nodes
+        if (MouseManager.Instance.CurrentTile != null)
         {
-            bool previewIsBlocked;
-            List<Node> previewPath;
-
-            Dictionary<Vector2Int, Node> EnemyFilteredNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, WaveManager.Instance.AllowedNodesFilterEnemy);
-            List<Node> targetPath = new List<Node>(WaveManager.Instance.EnemyPathTargetNodes);
-
-            // Add hovered tile to blocked nodes
-            if (MouseManager.Instance.CurrentTile != null)
+            if (baseMovementPreview && PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
             {
-                if (baseMovementPreview && PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
+                // Move base preview
+                targetPath[targetPath.Count-1] = Pathfinding.Instance.GetNode(MouseManager.Instance.CurrentTile.GridPosition);
+            } 
+            else if (!baseMovementPreview)
+            {
+                if (!towerMovementPreview)
                 {
-                    // Move base preview
-                    targetPath[targetPath.Count-1] = Pathfinding.Instance.GetNode(MouseManager.Instance.CurrentTile.GridPosition);
-                } 
-                else if (!baseMovementPreview)
+                    // block preview node on tower placement
+                    EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+                }
+                else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
                 {
-                    if (!towerMovementPreview)
-                    {
-                        // block preview node on tower placement
-                        EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
-                    }
-                    else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
-                    {
-                        // unblock original position.
-                        EnemyFilteredNodes.TryAdd(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
-                        // block preview node if inside movement range
-                        EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
-                    }
+                    // unblock original position.
+                    EnemyFilteredNodes.TryAdd(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
+                    // block preview node if inside movement range
+                    EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
                 }
             }
+        }
 
-            if (GameManager.Instance.State != GameState.Win && GameManager.Instance.State != GameState.Lose)
+        if (GameManager.Instance.State != GameState.Win && GameManager.Instance.State != GameState.Lose)
+        {
+            (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
+            if (!previewIsBlocked)
             {
-                (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
-                if (!previewIsBlocked)
-                {
-                    UIManager.Instance.CentralInfoUI.SetActive(false);
-                    //AddVisualizer(previewPath, WaveManager.Instance.PathNodes, true); // this breaks the game 
-                    AddLine(previewPath, true);
-                }
-                else
-                {
-                    UIManager.Instance.CentralInfoUI.SetActive(true);
-                    UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
-                }
+                UIManager.Instance.CentralInfoUI.SetActive(false);
+                //AddVisualizer(previewPath, WaveManager.Instance.PathNodes, true); // this breaks the game 
+                AddLine(previewPath, true);
+            }
+            else
+            {
+                UIManager.Instance.CentralInfoUI.SetActive(true);
+                UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
             }
         }
     }
@@ -125,9 +124,16 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <summary>
     /// Call on new hovered tile event thing when tower/base is picked/moved. TODO: replace ShowPreviewPath with this?
     /// </summary>
-    private void UpdatePreviewPath()
+    private void CheckUpdatePreviewPath()
     {
-
+        if (PreviewEnabled &&
+            GameManager.Instance.State != GameState.Lose &&
+            !sellPreivew &&
+            MouseManager.Instance.CurrentTile != OldHoveredTile)
+        {
+            OldHoveredTile = MouseManager.Instance.CurrentTile;
+            UpdatePreviewPath();
+        }
     }
 
     private void UpdateVisualizers()
