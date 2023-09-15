@@ -190,6 +190,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             }
         }
         PreviewEnabled = true;
+        UpdatePreviewPath();
     }
 
     /// <summary>
