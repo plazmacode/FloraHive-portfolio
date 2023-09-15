@@ -126,7 +126,7 @@ public class PathManager : Singleton<PathManager>
     {
         if (color == default)
         {
-            color = Color.green;
+            color = Color.blue;
         }
 
         MovementList.Add(startNode);
