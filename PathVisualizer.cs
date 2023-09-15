@@ -71,7 +71,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <summary>
     /// Creates a preview path by altering its own filtered list of allowed nodes by using the hovered tile.
     /// </summary>
-    private void UpdatePreviewPath()
+    public void UpdatePreviewPath()
     {
         bool previewIsBlocked;
         List<Node> previewPath;
