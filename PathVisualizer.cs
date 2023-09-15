@@ -260,6 +260,8 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <param name="isPreview"></param>
     public void AddArrowVisualizer(List<Node> path, List<Node> pathNodes, bool isPreview = false)
     {
+        // TODO: make sure this doesn't run twice unnessesarrilllly
+
         interpolateAmount.Add(0);
         List<Node> nodes = new List<Node>(path);
         nodes = Pathfinding.Instance.RemoveRevisits(nodes);
@@ -338,30 +340,8 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     }
 
     /// <summary>
-    /// Colors tiles using the TileManager. Should be replaced with a LineRenderer later on for better diagonals.
+    /// Called on hover sell
     /// </summary>
-    /// <param name="path"></param>
-    /// <param name="pathNodes"></param>
-    public void ColorPathTiles(List<Node> path, List<Node> pathNodes, Color color = default)
-    {
-        List<Node> nodes = new List<Node>(path);
-        Color pathColor = Color.red;
-        if (color != default)
-        {
-            pathColor = color;
-        }
-        int pathCount = nodes.Count;
-        for (int i = 0; i < pathCount; i++)
-        {
-            TileManager.Instance.ColorTile(nodes[i].GridPosition, pathColor);
-        }
-
-        for (int i = 0; i < pathNodes.Count; i++)
-        {
-            TileManager.Instance.ColorTile(pathNodes[i].GridPosition, Color.blue);
-        }
-    }
-
     public void EnablePreviewSell()
     {
         sellPreivew = true;
