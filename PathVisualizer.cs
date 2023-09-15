@@ -392,7 +392,10 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
 
             if (!previewIsBlocked)
             {
-                UIManager.Instance.CentralInfoUI.SetActive(false);
+                if (UIManager.Instance.CentralInfoText.text == "PATH BLOCKED")
+                {
+                    UIManager.Instance.CentralInfoUI.SetActive(false);
+                }
                 //AddArrowVisualizer(previewPath, previewPath, true); // this still breaks the game 
                 AddLine(previewPath, true);
             }
