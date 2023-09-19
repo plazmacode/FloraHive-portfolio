@@ -81,7 +81,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             if (baseMovementPreview && PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
             {
                 // Move base preview
-                targetPath[targetPath.Count-1] = Pathfinding.Instance.GetNode(MouseManager.Instance.CurrentTile.GridPosition);
+                targetPath[targetPath.Count-1] = MouseManager.Instance.CurrentTile.GridPosition.GetNode();
             } 
             else if (!baseMovementPreview)
             {
