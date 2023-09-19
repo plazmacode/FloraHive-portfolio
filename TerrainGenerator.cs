@@ -11,7 +11,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 {
     // TODO: Separate tileObject placement to new script
 
-    // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods.
+    // TODO: Generating patches and obstacles shares a lot of code, refactoring could unify these methods. Specifically calculation of perlinValue
 
     // TODO: Refactor this class from time to time when terrain generation specifications change.
 
@@ -325,7 +325,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         foreach (Vector2Int position in walkableTerrain)
         {
             // GetNode() summary was wrong on the version i worked on here, hopefully fixed now future person not reading this.
-            Node node = Pathfinding.Instance.GetNode(position);
+            Node node = position.GetNode();
             List<Node> neighbors = AStar.Instance.FindNeighbors(node, walkableNodes);
             // If all neighbors are not in the walkableNodes list then we are in a 1x1 inaccessible area
             if (neighbors.TrueForAll(x => !walkableNodes.ContainsKey(x.GridPosition)))
@@ -373,7 +373,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             // Get base node
             Vector2Int checkPosition = LevelManager.Instance.PlayerBaseNode.GridPosition;
-            Node baseNode = Pathfinding.Instance.GetNode(checkPosition);
+            Node baseNode = checkPosition.GetNode();
 
             // copy of walkableTerrain so we can modify the list during while loop.
             List<Vector2Int> unevaluated = new List<Vector2Int>(walkableTerrain);
@@ -391,7 +391,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     // Which blocks the base, making the game very easy?
                     continue;
                 }
-                Node walkableTerrainNode = Pathfinding.Instance.GetNode(current);
+                Node walkableTerrainNode = current.GetNode();
                 // We are calling AStar here maybe this is bad?
                 // CheckPath cannot be used as it uses GetMultiNodesPath, which requires at least 3 path Nodes
                 List<Node> result = AStar.Instance.GetPath(baseNode, walkableTerrainNode, WaveManager.Instance.EnemyFilteredNodes, WaveManager.Instance.EnemyBlockedNodes);

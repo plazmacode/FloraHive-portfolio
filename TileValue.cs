@@ -14,7 +14,7 @@ public class TileValue
     {
         get
         {
-            return Pathfinding.Instance.GetNode(GridPosition);
+            return GridPosition.GetNode();
         }
 
         set

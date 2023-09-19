@@ -23,6 +23,10 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     private List<BasePickup> basePickups = new List<BasePickup>();
 
+    /// <summary>
+    /// Pickups that have been collected and will be used to Calculate the current Pickup bonuses <br></br>
+    /// See <see cref="GetPickupDamage"/>
+    /// </summary>
     public List<BasePickup> CollectedBasePickups { get; set; } = new List<BasePickup>();
 
     private int maxPickups = 3;
@@ -31,8 +35,14 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     private void Start()
     {
+        // subscription to unused UpdateTileBonuses
         EventManager.Instance.WaveCompleteEvent += UpdateTileBonuses;
 
+        SetupNodeFilters();
+    }
+
+    private void SetupNodeFilters()
+    {
         Node allowedPickupNode = new Node(true);
         allowedPickupNode.Tile.HasObstacle = false; // eg. Forest tiles
         allowedPickupNode.Tile.IsPermanentObstacle = false; // eg. Hole tiles
@@ -69,6 +79,11 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
+    /// <summary>
+    /// Takes a list of open positions (should be grass tiles without any levelObjects on them) and an amount to place Tile Bonuses
+    /// </summary>
+    /// <param name="availablePositions"></param>
+    /// <param name="amount"></param>
     public void PlaceTileBonus(List<Vector2Int> availablePositions, int amount = 1)
     {
         // Copy list so we dont remove from the original.
@@ -87,6 +102,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
             tileBonus.GridPosition = position;
 
             tileBonus.transform.position = TileManager.Instance.GetTileWorldCenter(position);
+
             if (!TileBonuses.ContainsKey(position))
             {
                 TileBonuses.Add(position, tileBonus);
@@ -94,6 +110,9 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
+    /// <summary>
+    /// Used to spawn multiple pickups
+    /// </summary>
     public void SpawnPickups()
     {
         for (int i = 0; i < maxPickups; i++)
@@ -117,7 +136,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
             for (int i = 0; i < BasePickups.Count; i++)
             {
-                checkNodes.Add(Pathfinding.Instance.GetNode(BasePickups[i].GridPosition));
+                checkNodes.Add(BasePickups[i].GridPosition.GetNode());
             }
 
             // Base buff pickup spawn on spawner ramp

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 /// <summary>
-/// Handles creating and editing tiles
+/// Handles creating and editing tiles of the Tilemap
 /// </summary>
 public class TileManager : Singleton<TileManager>
 {
