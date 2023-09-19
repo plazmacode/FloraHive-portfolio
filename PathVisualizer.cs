@@ -1,10 +1,6 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.LowLevel;
 
 /// <summary>
 /// Takes a List of Nodes and renders an animated path along it. <br></br>
@@ -174,7 +170,6 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <param name="baseMovement">bool for using base movement preview</param>
     public void EnablePreviewPath(bool towerMovement = false, bool baseMovement = false)
     {
-        Debug.Log("enable");
         towerMovementPreview = towerMovement;
         baseMovementPreview = baseMovement;
 
@@ -197,18 +192,20 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <summary>
     /// Also destroy preview path
     /// </summary>
-    public void DisablePreviewPath()
+    public void DisablePreviewPath(bool recalculatePath = true)
     {
-        Debug.Log("disable");
         if (previewEnabled)
         {
-            Debug.Log("disable 2");
             PreviewEnabled = false;
             previewVisualizersTransform.DestroyChildren();
             ClearAllVisualizers();
             AddArrowVisualizer(WaveManager.Instance.EnemyPath, WaveManager.Instance.EnemyPathTargetNodes);
             AddLine(WaveManager.Instance.EnemyPath);
-            WaveManager.Instance.RecalculateEnemyPath(); // Updates path blocked ui
+            if (recalculatePath)
+            {
+                // if statement used to prevent calling recalc if already performed at an earlier step
+                WaveManager.Instance.RecalculateEnemyPath(); // Updates path blocked ui
+            }
         }
     }
 
@@ -345,9 +342,9 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <summary>
     /// Called on hover sell
     /// </summary>
-    public void EnablePreviewSell1()
+    public void EnablePreviewSell()
     {
-        Debug.Log("enable preview sell");
+
         sellPreivew = true;
 
         // Recolor old path
@@ -391,16 +388,13 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
                 UIManager.Instance.CentralInfoUI.SetActive(true);
                 UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
             }
-
         }
     }
 
     public void DisableSellPreivew()
     {
-        Debug.Log("disable sell preview");
-        sellPreivew = false;
-        lineRenderers.Clear();
-        lineRenderersTransform.DestroyChildren();
+        WaveManager.Instance.RecalculateEnemyPath();
+        previewVisualizersTransform.DestroyChildren();
     }
 
     public void OnPointerEnter(PointerEventData eventData)
