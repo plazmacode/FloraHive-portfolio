@@ -174,6 +174,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <param name="baseMovement">bool for using base movement preview</param>
     public void EnablePreviewPath(bool towerMovement = false, bool baseMovement = false)
     {
+        Debug.Log("enable");
         towerMovementPreview = towerMovement;
         baseMovementPreview = baseMovement;
 
@@ -198,8 +199,10 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// </summary>
     public void DisablePreviewPath()
     {
+        Debug.Log("disable");
         if (previewEnabled)
         {
+            Debug.Log("disable 2");
             PreviewEnabled = false;
             previewVisualizersTransform.DestroyChildren();
             ClearAllVisualizers();
@@ -342,10 +345,12 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <summary>
     /// Called on hover sell
     /// </summary>
-    public void EnablePreviewSell()
+    public void EnablePreviewSell1()
     {
+        Debug.Log("enable preview sell");
         sellPreivew = true;
 
+        // Recolor old path
         for (int i = 0; i < lineRenderers.Count; i++)
         {
             lineRenderers[i].startColor = originalPathColor;
@@ -359,6 +364,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             }
         }
 
+        // show sell preview path
         bool previewIsBlocked;
         List<Node> previewPath;
 
@@ -391,6 +397,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
 
     public void DisableSellPreivew()
     {
+        Debug.Log("disable sell preview");
         sellPreivew = false;
         lineRenderers.Clear();
         lineRenderersTransform.DestroyChildren();
