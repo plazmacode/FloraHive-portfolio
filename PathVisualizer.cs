@@ -393,6 +393,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
 
     public void DisableSellPreivew()
     {
+        sellPreivew = false;
         WaveManager.Instance.RecalculateEnemyPath();
         previewVisualizersTransform.DestroyChildren();
     }
