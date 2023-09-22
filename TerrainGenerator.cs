@@ -101,6 +101,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public Dictionary<string, List<Vector2Int>> TileObjectTerrain { get => tileObjectTerrain; set => tileObjectTerrain = value; }
     public List<TileObject> TileObjects { get => tileObjects; set => tileObjects = value; }
 
+    private string terrainType;
+
     private void Awake()
     {
         InitializeSeed();
@@ -114,23 +116,23 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     {
         if (TerrainTypes.Count == 0)
         {
-            TerrainTypes.Add("defaultTerrain", new TerrainType());
+            TerrainTypes.Add("Sparse Forest", new TerrainType());
 
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, terrainSprites.GrassTiles);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.34f, 0.66f, terrainSprites.GrassTiles);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
-            TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
+            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, terrainSprites.GrassTiles);
+            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.34f, 0.66f, terrainSprites.GrassTiles);
+            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
+            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
+            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
         }
 
         // OLD TERRAIN
-        TerrainTypes.Add("closedTerrain", new TerrainType());
+        TerrainTypes.Add("Dense Forest", new TerrainType());
 
-        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.57f, 0.6f, terrainSprites.GrassTiles);
-        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, terrainSprites.GrassTiles);
-        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
-        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
-        TerrainTypes["closedTerrain"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
+        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.57f, 0.6f, terrainSprites.GrassTiles);
+        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, terrainSprites.GrassTiles);
+        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
+        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
+        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
     }
 
     void Start()
@@ -171,10 +173,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     public void GenerateTerrain()
     {
+        terrainType = RunManager.Instance.CurrentBattleData.TerrainType;
         // Whether to keep the random offset or not.
         // Code must be here as we need to set random offset once.
         // But it is currently only useful for testing the terrain generator with the debug UI
-        if (!KeepRandomOffset || TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
+        if (!KeepRandomOffset || TerrainTypes[terrainType].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
         {
             GenerateOffsets();
         }
@@ -186,13 +189,16 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         openGrassTiles.Clear();
 
         // No terrain type made yet so we just call the "default" one
-        GenerateDefaultTerrainType();
+        if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
+        {
+            GenerateDefaultTerrainType();
+        }
     }
 
     public void GenerateOffsets()
     {
         // Each part of the terrain must have a different offset, otherwise they would overlap eachother
-        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary.Values)
+        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes[terrainType].TerrainNoiseSettingsDictionary.Values)
         {
             terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
         }
@@ -275,7 +281,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // But patches could be used to change TerrainValues
 
         // Get the terrain data from the dictioanry for the given terrainPatchName
-        TerrainNoiseSettings terrainNoiseSettings = TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[terrainSettingName];
+        TerrainNoiseSettings terrainNoiseSettings = TerrainTypes[terrainType].TerrainNoiseSettingsDictionary[terrainSettingName];
 
         //Places patches of specified terrain tiles
         foreach (Vector2Int position in walkableTerrain)
@@ -464,7 +470,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     continue;
                 }
 
-                TerrainNoiseSettings TileObjectSetting = TerrainTypes["defaultTerrain"].TerrainNoiseSettingsDictionary[obstacleName];
+                TerrainNoiseSettings TileObjectSetting = TerrainTypes[terrainType].TerrainNoiseSettingsDictionary[obstacleName];
 
 
                 float perlinValue = Mathf.PerlinNoise(
