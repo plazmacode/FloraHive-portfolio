@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor.VersionControl;
 using UnityEngine;
 
 /// <summary>
@@ -151,40 +152,35 @@ public class Pathfinding : Singleton<Pathfinding>
     }
 
     /// <summary>
-    /// Finds all nodes connected to a starting node
+    /// Finds all nodes connected to a starting node using orthogonal neighbors
     /// </summary>
-    public List<Node> FindAllConnectedNodes(Node startNode, Dictionary<Vector2Int, Node> allowedNodes)
+    public List<Node> FindAllConnectedNodes(Node startNode, List<Node> allowedNodes)
     {
-        List<Node> connectedNodes = new List<Node>();
-        HashSet<Node> uncheckedNodes = new HashSet<Node>(allowedNodes.Values);
+        List<Node> closedList = new List<Node>();
+        List<Node> openList = new List<Node>();
 
-        connectedNodes.Add(startNode);
-        uncheckedNodes.Remove(startNode);
+        openList.Add(startNode);
 
-        int counter = 0;
-        while (uncheckedNodes.Count > 0 && counter < 1000)
+        while (openList.Count > 0)
         {
-            counter++;
+            Node currentNode = openList[0];
+            openList.RemoveAt(0);
 
-            List<Node> neighbors = PathManager.Instance.FindOrthogonalNeighbors(connectedNodes, allowedNodes.Values.ToList());
-
-            bool stop = true;
-            foreach (Node neighbor in neighbors)
+            if (!closedList.Contains(currentNode))
             {
-                if (uncheckedNodes.Contains(neighbor) && allowedNodes.Values.Contains(neighbor))
+                closedList.Add(currentNode);
+
+                // Find orthogonal neighbors using your existing method.
+                List<Node> orthogonalNeighbors = PathManager.Instance.FindOrthogonalNeighbors(currentNode, allowedNodes);
+
+                foreach (Node neighborNode in orthogonalNeighbors)
                 {
-                    stop = false;
-                    connectedNodes.Add(neighbor);
-                    uncheckedNodes.Remove(neighbor);
+                    openList.Add(neighborNode);
                 }
-            }
-            if (stop)
-            {
-                break;
             }
         }
 
-        return connectedNodes;
+        return closedList;
     }
 
     /// <summary>
