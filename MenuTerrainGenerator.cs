@@ -398,7 +398,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
             // Use threshold to set terrain tiles
             if (perlinValue < terrainNoiseSettings.Threshold)
             {
-                Tile tile = terrainNoiseSettings.groundTiles[UnityEngine.Random.Range(0, terrainNoiseSettings.groundTiles.Count )];
+                Tile tile = terrainNoiseSettings.GroundTiles[UnityEngine.Random.Range(0, terrainNoiseSettings.GroundTiles.Count )];
                 TileManager.Instance.Tilemap.SetTile((Vector3Int)position, tile);
                 openGrassTiles.Remove(position);
             }
@@ -460,7 +460,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
                     // If noise above threshold and ground name matches TileObjects required ground name
 
-                    if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.groundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
+                    if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.GroundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
                     {
                         // Update TileValue to match obstacle setting
                         TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;

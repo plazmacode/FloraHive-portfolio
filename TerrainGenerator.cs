@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using static UnityEditor.Experimental.AssetDatabaseExperimental.AssetDatabaseCounters;
 
 /// <summary>
 /// Handles Generating the terrain
@@ -82,6 +84,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Used with <see cref="TerrainTypes"/>
     /// </summary>
     public List<string> TerrainNoiseNames { get; set; } = new List<string>();
+
+    public bool ConnectTerrain { get; set; } = true;
 
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
 
@@ -202,6 +206,60 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
+    public void ConnectInaccessibleAreas()
+    {
+        // TODO: find better way of connecting areas
+        // maybe get closest node to center in both areas to getPath the clearing nodes
+
+        if (ConnectTerrain)
+        {
+            List<Vector2Int> uncheckedPositions = new List<Vector2Int>(walkableTerrain);
+            List<Vector2Int> removedBlockers = new List<Vector2Int>();
+            Dictionary<Vector2Int, Node> allowedNodes = new Dictionary<Vector2Int, Node>();
+
+            for (int i = 0; i < uncheckedPositions.Count; i++)
+            {
+                allowedNodes.Add(uncheckedPositions[i], uncheckedPositions[i].GetNode());
+            }
+
+            Dictionary<int,List<Node>> nodeAreas = PathManager.Instance.FindNodesAreas(allowedNodes);
+
+            if (nodeAreas.Count > 0)
+            {
+                int maxCount = 0;
+                int mainAreaIndex = 0;
+
+                // find area (List<Node>) with highest count
+                foreach (var kvp in nodeAreas)
+                {
+                    int currentCount = kvp.Value.Count;
+
+                    if (currentCount > maxCount)
+                    {
+                        maxCount = currentCount;
+                        mainAreaIndex = kvp.Key;
+                    }
+                }
+
+                foreach (List<Node> area in nodeAreas.Values)
+                {
+                    if (area.Count < maxCount)
+                    {
+                        List<Node> newPath = AStar.Instance.GetPath(area.First(), nodeAreas[mainAreaIndex].First(), Pathfinding.Instance.AllNodes, new Dictionary<Vector2Int, Node>());
+
+                        for (int i = 0; i < newPath.Count; i++)
+                        {
+                            walkableTerrain.Add(newPath[i].GridPosition);
+
+                        }
+                    }
+                }
+
+            }            
+        }
+    }
+
+
     /// <summary>
     /// Generates the default terrain type.
     /// </summary>
@@ -226,6 +284,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         GenerateTileObjectGround("ForestObject", forestObjectTile);
         GenerateTileObjectGround("MountainObject", mountainTile);
 
+        ConnectInaccessibleAreas();
         // OBJECT TILES
         GenerateObjectTiles();
 
@@ -293,7 +352,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             // Use threshold to set terrain tiles
             if (perlinValue < terrainNoiseSettings.Threshold)
             {
-                Tile tile = terrainNoiseSettings.groundTiles[UnityEngine.Random.Range(0, terrainNoiseSettings.groundTiles.Count )];
+                Tile tile = terrainNoiseSettings.GroundTiles[UnityEngine.Random.Range(0, terrainNoiseSettings.GroundTiles.Count )];
                 TileManager.Instance.Tilemap.SetTile((Vector3Int)position, tile);
                 openGrassTiles.Remove(position);
             }
@@ -478,7 +537,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                 // If noise above threshold and ground name matches TileObjects required ground name
 
-                if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.groundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
+                if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.GroundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
                 {
                     // Update TileValue to match obstacle setting
                     TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
@@ -514,14 +573,17 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             for (int i = 0; i < positions.Count; i++)
             {
-                TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectName), transform);
+                if (!walkableTerrain.Contains(positions[i]))
+                {
+                    TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectName), transform);
 
-                // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
-                tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(positions[i]);
+                    // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
+                    tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(positions[i]);
 
-                tileObject.GetComponent<SpriteRenderer>().sortingOrder = -positions[i].y - TileManager.Instance.TileLimits[1].y + 1;
+                    tileObject.GetComponent<SpriteRenderer>().sortingOrder = -positions[i].y - TileManager.Instance.TileLimits[1].y + 1;
 
-                openGrassTiles.Remove(positions[i]);
+                    openGrassTiles.Remove(positions[i]);
+                }
             }
         } else
         {
@@ -529,26 +591,24 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 for (int i = 0; i < TileObjectTerrain[tileObjectString].Count; i++)
                 {
-                    TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectString), transform);
+                    if (!walkableTerrain.Contains(TileObjectTerrain[tileObjectString][i]))
+                    {
+                        TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectString), transform);
 
-                    // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
-                    tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(TileObjectTerrain[tileObjectString][i]);
+                        // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
+                        tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(TileObjectTerrain[tileObjectString][i]);
 
-                    tileObject.GetComponent<SpriteRenderer>().sortingOrder = -TileObjectTerrain[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
+                        tileObject.GetComponent<SpriteRenderer>().sortingOrder = -TileObjectTerrain[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
 
-                    openGrassTiles.Remove(TileObjectTerrain[tileObjectString][i]);
+                        openGrassTiles.Remove(TileObjectTerrain[tileObjectString][i]);
+                    }
                 }
             }
         }
         
     }
 
-    /// <summary>
-    /// Resets many variables and calls GenerateTerrain(). Usually change the seed before regenerating terain.
-    /// </summary>
-    public void RegenerateTerrain()
-    {
-        // Move spawner insteading making a new one
+    public void DestroyTerrain() {
 
         // Clear tiles, nodes and initialize agian
         TileManager.Instance.ResetTilemap();
@@ -559,6 +619,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         //SetupTerrainNoiseSettings();
 
         transform.DestroyChildren();
+    }
+
+    /// <summary>
+    /// Resets many variables and calls GenerateTerrain(). Usually change the seed before regenerating terrain.
+    /// </summary>
+    public void RegenerateTerrain()
+    {
+        DestroyTerrain();
+
         LevelManager.Instance.transform.DestroyChildren(); // Fixes Terrain regeneration with UI, because entry/base is already instantiated.
         LevelManager.Instance.Spawners.Clear();
         WaveManager.Instance.EnemyPath = null;
@@ -583,44 +652,12 @@ public class TerrainNoiseSettings
     public float NoiseScale { get; set; } = 1.0f;
     public float Threshold { get; set; } = 1.0f;
     public float Offset { get; set; } = 0;
-    public List<Tile> groundTiles { get; set; } = new List<Tile>();
+    public List<Tile> GroundTiles { get; set; } = new List<Tile>();
 
-    /// <summary>
-    /// TileObject with List of ground names
-    /// </summary>
-    /// <param name="scale"></param>
-    /// <param name="threshold"></param>
-    /// <param name="obstacleGroundName"></param>
     public TerrainNoiseSettings(float scale, float threshold, List<Tile> obstacleGroundName = default)
     {
         NoiseScale = scale;
         Threshold = threshold;
-        groundTiles = obstacleGroundName;
-    }
-
-    /// <summary>
-    /// TileObject with array of ground names
-    /// </summary>
-    /// <param name="scale"></param>
-    /// <param name="threshold"></param>
-    /// <param name="obstacleGroundName"></param>
-    public TerrainNoiseSettings(float scale, float threshold, Tile[] obstacleGroundName)
-    {
-        NoiseScale = scale;
-        Threshold = threshold;
-        groundTiles = obstacleGroundName.ToList();
-    }
-
-    /// <summary>
-    /// Not a tileObject
-    /// </summary>
-    /// <param name="scale"></param>
-    /// <param name="threshold"></param>
-    /// <param name="obstacleGroundName"></param>
-    public TerrainNoiseSettings(float scale, float threshold, Tile obstacleGroundName)
-    {
-        NoiseScale = scale;
-        Threshold = threshold;
-        groundTiles.Add(obstacleGroundName);
+        GroundTiles = obstacleGroundName;
     }
 }
