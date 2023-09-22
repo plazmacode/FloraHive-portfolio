@@ -151,6 +151,43 @@ public class Pathfinding : Singleton<Pathfinding>
     }
 
     /// <summary>
+    /// Finds all nodes connected to a starting node
+    /// </summary>
+    public List<Node> FindAllConnectedNodes(Node startNode, Dictionary<Vector2Int, Node> allowedNodes)
+    {
+        List<Node> connectedNodes = new List<Node>();
+        HashSet<Node> uncheckedNodes = new HashSet<Node>(allowedNodes.Values);
+
+        connectedNodes.Add(startNode);
+        uncheckedNodes.Remove(startNode);
+
+        int counter = 0;
+        while (uncheckedNodes.Count > 0 && counter < 1000)
+        {
+            counter++;
+
+            List<Node> neighbors = PathManager.Instance.FindOrthogonalNeighbors(connectedNodes, allowedNodes.Values.ToList());
+
+            bool stop = true;
+            foreach (Node neighbor in neighbors)
+            {
+                if (uncheckedNodes.Contains(neighbor) && allowedNodes.Values.Contains(neighbor))
+                {
+                    stop = false;
+                    connectedNodes.Add(neighbor);
+                    uncheckedNodes.Remove(neighbor);
+                }
+            }
+            if (stop)
+            {
+                break;
+            }
+        }
+
+        return connectedNodes;
+    }
+
+    /// <summary>
     /// Sorts list of connecting nodes to make shortest path <br></br>
     /// Only optimizes the order of Nodes between the first and last. Has no effect on path Node Lists with less than 4 Nodes
     /// </summary>

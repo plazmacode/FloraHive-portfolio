@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -47,7 +48,7 @@ public class PathManager : Singleton<PathManager>
     }
 
     /// <summary>
-    /// TODO Add filter input + Move to proper class
+    /// Replace this old method with the filtered version
     /// </summary>
     /// <param name="nodeList"></param>
     /// <returns></returns>
@@ -76,6 +77,64 @@ public class PathManager : Singleton<PathManager>
                 }
             }
         }      
+        return newList;
+    }
+
+    /// <summary>
+    /// Returns a list of node areas (a node area is a list of nodes that are connected). Connection determined by allowedNodes and being orthogonal neighbors :)
+    /// </summary>
+    /// <param name="allowedNodes"></param>
+    /// <returns></returns>
+    public Dictionary<int, List<Node>> FindNodesAreas(Dictionary<Vector2Int, Node> allowedNodes)
+    {
+        Dictionary<int, List<Node>> nodeAreas = new Dictionary<int, List<Node>>();
+        List<Node> uncheckedNodes = new List<Node>(allowedNodes.Values);
+        int counter = 0;
+
+        while (uncheckedNodes.Count > 0 && counter < 1000)
+        {
+            counter++;
+            Node startNode = uncheckedNodes.Last();
+            uncheckedNodes.Remove(startNode);
+            List<Node> connected = Pathfinding.Instance.FindAllConnectedNodes(startNode, allowedNodes);
+            nodeAreas.Add(counter, connected);
+            for (int i = 0; i < connected.Count; i++)
+            {
+                uncheckedNodes.Remove(connected[i]);
+            }
+        }
+        return nodeAreas;
+    }
+
+    /// <summary>
+    /// TODO Add filter input + Move to proper class
+    /// </summary>
+    /// <param name="nodeList"></param>
+    /// <returns></returns>
+    public List<Node> FindOrthogonalNeighbors(List<Node> nodeList, List<Node> allowedNodes)
+    {
+        List<Node> newList = new List<Node>(nodeList);
+
+        foreach (Node node in nodeList)
+        {
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    if ((x == 0 || y == 0) && (x != 0 || y != 0))
+                    {
+                        Node neighbor = Pathfinding.Instance.GetNode(new Vector2Int(node.GridPosition.x + x, node.GridPosition.y + y));
+                        if (neighbor != null)
+                        {
+                            if (allowedNodes.Contains(neighbor) && !newList.Contains(neighbor))
+                            {
+                                newList.Add(neighbor);
+                            }
+                        }
+                    }
+                }
+            }
+        }
         return newList;
     }
 
