@@ -201,6 +201,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileObjectTerrainPositions.Clear();
         allTileObjectTerrain.Clear();
         openGrassTiles.Clear();
+        TileObjectTerrain.Clear();
 
         // No terrain type made yet so we just call the "default" one
         if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
