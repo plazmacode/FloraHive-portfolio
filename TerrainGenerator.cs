@@ -100,7 +100,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
     public TerrainSpritesScriptableObject TerrainSprites { get => terrainSprites; set => terrainSprites = value; }
     public Dictionary<string, List<Vector2Int>> TileObjectTerrainPositions { get => tileObjectTerrain; set => tileObjectTerrain = value; }
-    public Dictionary<Vector2Int, TileObject> TileObjectTerrain { get; set; } 
+    public Dictionary<Vector2Int, TileObject> TileObjectTerrain { get; set; } = new Dictionary<Vector2Int, TileObject>();
     public List<TileObject> TileObjectsPrefab { get => tileObjects; set => tileObjects = value; }
     
     /// <summary>
