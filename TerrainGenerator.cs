@@ -213,6 +213,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public void GenerateOffsets()
     {
         // Each part of the terrain must have a different offset, otherwise they would overlap eachother
+        if (terrainType == null)
+        {
+            terrainType = RunManager.Instance.CurrentBattleData.TerrainType;
+        }
         foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes[terrainType].TerrainNoiseSettingsDictionary.Values)
         {
             terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
@@ -233,11 +237,18 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     }
 
+    /// <summary>
+    /// Uses Minimum Spanning Tree to connect inaccessible areas.
+    /// </summary>
     public void ConnectInaccessibleAreas()
     {
-        // TODO: find better way of connecting areas
-        // maybe get closest node to center in both areas to getPath the clearing nodes
+        // TODO: Test performance
 
+        // TODO: Add parameter to adjust size of node area before it counts towards being connected
+        //       We might not want to connect every 1x1 hole
+        //       With mulch trees it would be fun to have some boxed in areas that can be opened by the player.
+
+        // TODO: Find a away to have more than one connection for more interconnected areas
         if (ConnectTerrain)
         {
             List<Vector2Int> walkablePositions = new List<Vector2Int>(WalkableTerrain);
@@ -248,55 +259,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 allowedNodes.Add(walkablePositions[i], walkablePositions[i].GetNode());
             }
 
-            Dictionary<int,List<Node>> nodeAreas = PathManager.Instance.FindNodesAreas(allowedNodes);
-
-            if (nodeAreas.Count > 1)
+            //Dictionary<int,List<Node>> nodeAreas = PathManager.Instance.FindNodesAreas(allowedNodes);
+            List<Node> connectingNodes = PathManager.Instance.CalculateNodeAreaConnections(allowedNodes);
+            
+            for (int i = 0; i < connectingNodes.Count; i++)
             {
-                int maxCount = 0;
-                int mainAreaIndex = 0;
-
-                // find area (List<Node>) with highest count
-                foreach (var kvp in nodeAreas)
-                {
-                    int currentCount = kvp.Value.Count;
-
-                    if (currentCount > maxCount)
-                    {
-                        maxCount = currentCount;
-                        mainAreaIndex = kvp.Key;
-                    }
-                }
-
-                foreach (List<Node> area in nodeAreas.Values)
-                {
-                    if (area.Count < maxCount)
-                    {
-                        //Debug.Log(nodeAreas.Count);
-                        Node n1Start = area.First();
-                        Node n1End = nodeAreas[mainAreaIndex].First();
-
-                        Node n2Start = PathManager.Instance.FindOrthogonalNeighbors(n1Start, Pathfinding.Instance.AllNodes.Values.ToList()).First();
-                        Node n2End = PathManager.Instance.FindOrthogonalNeighbors(n1End, Pathfinding.Instance.AllNodes.Values.ToList()).First();
-
-
-                        List<Node> newPath = AStar.Instance.GetPath(n1Start, n1End, Pathfinding.Instance.AllNodes, new Dictionary<Vector2Int, Node>());
-                        List<Node> newPath2 = AStar.Instance.GetPath(n2Start, n2End, Pathfinding.Instance.AllNodes, new Dictionary<Vector2Int, Node>());
-
-                        for (int i = 0; i < newPath.Count; i++)
-                        {
-                            WalkableTerrain.Add(newPath[i].GridPosition);
-                            newPath[i].Tile.HasObstacle = false;
-                            newPath[i].Tile.IsPermanentObstacle = false;
-                        }
-                        for (int i = 0; i < newPath2.Count; i++)
-                        {
-                            WalkableTerrain.Add(newPath2[i].GridPosition);
-                            newPath2[i].Tile.HasObstacle = false;
-                            newPath2[i].Tile.IsPermanentObstacle = false;
-                        }
-                    }
-                }
-            }            
+                WalkableTerrain.Add(connectingNodes[i].GridPosition);
+                connectingNodes[i].Tile.HasObstacle = false;
+                connectingNodes[i].Tile.IsPermanentObstacle = false;
+            }
         }
     }
 
