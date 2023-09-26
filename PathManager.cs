@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -13,6 +14,97 @@ public class PathManager : Singleton<PathManager>
     List<Node> movementList = new List<Node>();
 
     public List<Node> MovementList { get => movementList; set => movementList = value; }
+
+
+    /// <summary>
+    /// Uses Minimum Spanning Tree to find the missing nodes to connecto two areas
+    /// </summary>
+    /// <param name="allowedNodes"></param>
+    /// <returns></returns>
+    public List<Node> CalculateNodeAreaConnections(Dictionary<Vector2Int, Node> allowedNodes)
+    {
+        Dictionary<int, List<Node>> nodeAreas = FindNodesAreas(allowedNodes);
+        List<Node> connectingNodes = new List<Node>();
+        List<int> areaKeys = new List<int>(nodeAreas.Keys);
+
+        while (areaKeys.Count > 1)
+        {
+            float minDistance = float.MaxValue;
+            int closestArea1 = -1;
+            int closestArea2 = -1;
+            (float, (Node, Node)) distanceResult = default;
+
+            for (int i = 0; i < areaKeys.Count; i++)
+            {
+                for (int j = i + 1; j < areaKeys.Count; j++)
+                {
+                    int area1 = areaKeys[i];
+                    int area2 = areaKeys[j];
+                    var currentDistanceResult = FindMinimumDistance(nodeAreas[area1], nodeAreas[area2]);
+
+                    if (currentDistanceResult.Item1 < minDistance)
+                    {
+                        minDistance = currentDistanceResult.Item1;
+                        closestArea1 = area1;
+                        closestArea2 = area2;
+                        distanceResult = currentDistanceResult; // Update distanceResult here
+                    }
+                }
+            }
+
+            if (closestArea1 != -1 && closestArea2 != -1)
+            {
+                List<Node> connection = FindConnectingNodes(distanceResult.Item2.Item1, distanceResult.Item2.Item2);
+                connectingNodes.AddRange(connection);
+                nodeAreas[closestArea1].AddRange(nodeAreas[closestArea2]);
+                nodeAreas.Remove(closestArea2);
+                areaKeys.Remove(closestArea2);
+            }
+        }
+
+        return connectingNodes;
+    }
+
+    private List<Node> FindConnectingNodes(Node start, Node end)
+    {
+        // Get path from start to end, allowed nodes includes all nodes, blocked nodes is empty, true for orthogonal neighbors
+        return AStar.Instance.GetPath(start, end, Pathfinding.Instance.AllNodes, new Dictionary<Vector2Int, Node>(), true);
+    }
+
+    /// <summary>
+    /// Finds the minimum distance between two lists of nodes.
+    /// </summary>
+    /// <param name="list1"></param>
+    /// <param name="list2"></param>
+    /// <returns>A Tuple with the min distance and a the two nodes that connect the lists (the two nodes are inside another tuple)</returns>
+    /// <exception cref="ArgumentException"></exception>
+    public (float, (Node, Node)) FindMinimumDistance(List<Node> list1, List<Node> list2)
+    {
+        if (list1 == null || list2 == null || list1.Count == 0 || list2.Count == 0)
+        {
+            throw new ArgumentException("Input lists must not be null or empty.");
+        }
+
+        float minDistance = float.MaxValue;
+        Node nodeStart = list1.First();
+        Node nodeEnd = list2.First();
+
+        foreach (var node1 in list1)
+        {
+            foreach (var node2 in list2)
+            {
+                float distance = Vector2Int.Distance(node1.GridPosition, node2.GridPosition);
+                if (distance < minDistance)
+                {
+                    minDistance = distance;
+                    nodeStart = node1;
+                    nodeEnd = node2;
+                }
+            }
+        }
+
+        return (minDistance, (nodeStart, nodeEnd));
+    }
 
     public (bool, List<Node>) CheckPath(List<Node> allowedNodesFilter, List<Node> pathNodes, Dictionary<Vector2Int, Node> allowedNodes = null)
     {
@@ -120,14 +212,13 @@ public class PathManager : Singleton<PathManager>
         List<Node> uncheckedNodes = new List<Node>(allowedNodes.Values);
         int counter = 0;
 
-        while (uncheckedNodes.Count > 0 && counter < 50)
+        while (uncheckedNodes.Count > 0 && counter < 100)
         {
             counter++;
             Node startNode = uncheckedNodes.Last();
             uncheckedNodes.Remove(startNode);
             List<Node> connected = Pathfinding.Instance.FindAllConnectedNodes(startNode, allowedNodes.Values.ToList());
             nodeAreas.Add(counter, connected);
-
             for (int i = 0; i < connected.Count; i++)
             {
                 uncheckedNodes.Remove(connected[i]);

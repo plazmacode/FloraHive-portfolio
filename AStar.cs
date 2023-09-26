@@ -40,7 +40,7 @@ public class AStar : Singleton<AStar>
     /// <param name="allowedNodes">List of nodes added as neighbors. Including nodes that do not exist causes an exeption</param>
     /// <param name="blockedNodes">List of impassable Nodes for this instance of GetPath, used for avoiding corner diagonals</param>
     /// <returns>List of Nodes in the path, in order first to last</returns>
-    public List<Node> GetPath(Node start, Node goal, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes)
+    public List<Node> GetPath(Node start, Node goal, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, bool orthogonal = false)
     {
         startNode = start;
         goalNode = goal;
@@ -53,7 +53,7 @@ public class AStar : Singleton<AStar>
         int i = 0;
         while (openList.Count > 0 && path == null && i < 1000)   // Repeats until all tiles have been searched, a path is found or it has tried 1000 nodes (1k nodes may be too low for very large maps)
         {
-            List<Node> neighbors = FindNeighbors(current, allowedNodes);   // Finds neighbor Nodes that actually exist
+            List<Node> neighbors = FindNeighbors(current, allowedNodes, orthogonal);   // Finds neighbor Nodes that actually exist
 
             ExamineNeighbors(neighbors, current, blockedNodes);   // Filters neighbor Nodes and scores those that pass the filter
 
@@ -113,7 +113,7 @@ public class AStar : Singleton<AStar>
     /// <param name="currentNode">Node being checked for</param>
     /// <param name="allowedNodes">List of nodes added as neighbors. Including nodes that do not exist causes an exeption</param>
     /// <returns>List of neighboring Nodes</returns>
-    public List<Node> FindNeighbors(Node currentNode, Dictionary<Vector2Int, Node> allowedNodes)
+    public List<Node> FindNeighbors(Node currentNode, Dictionary<Vector2Int, Node> allowedNodes, bool orthogonal = false)
     {
         List<Node> neighbors = new List<Node>();
 
@@ -121,15 +121,31 @@ public class AStar : Singleton<AStar>
         {
             for (int y = -1; y <= 1; y++)
             {
-                if (y != 0 || x != 0)
+                if (!orthogonal)
                 {
-                    Node neighborNode;
-                    // Checks that the neighbor position actually exists within our tile map, and isn't outside it
-                    allowedNodes.TryGetValue(new Vector2Int(currentNode.GridPosition.x - x, currentNode.GridPosition.y - y), out neighborNode);
-                    
-                    if (neighborNode != startNode && neighborNode != null)
+                    if (y != 0 || x != 0) // NORMAL
                     {
-                        neighbors.Add(neighborNode);
+                        Node neighborNode;
+                        // Checks that the neighbor position actually exists within our tile map, and isn't outside it
+                        allowedNodes.TryGetValue(new Vector2Int(currentNode.GridPosition.x - x, currentNode.GridPosition.y - y), out neighborNode);
+
+                        if (neighborNode != startNode && neighborNode != null)
+                        {
+                            neighbors.Add(neighborNode);
+                        }
+                    }
+                } else
+                {
+                    if ((x == 0 || y == 0) && (x != 0 || y != 0)) // ORTHOGONAL
+                    {
+                        Node neighborNode;
+                        // Checks that the neighbor position actually exists within our tile map, and isn't outside it
+                        allowedNodes.TryGetValue(new Vector2Int(currentNode.GridPosition.x - x, currentNode.GridPosition.y - y), out neighborNode);
+
+                        if (neighborNode != startNode && neighborNode != null)
+                        {
+                            neighbors.Add(neighborNode);
+                        }
                     }
                 }
             }
