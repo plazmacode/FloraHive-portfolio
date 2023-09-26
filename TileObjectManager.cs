@@ -106,6 +106,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
             if (!TileBonuses.ContainsKey(position))
             {
                 TileBonuses.Add(position, tileBonus);
+                positions.Remove(position);
             }
         }
     }
