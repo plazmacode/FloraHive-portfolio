@@ -40,7 +40,7 @@ public class AStar : Singleton<AStar>
     /// <param name="allowedNodes">List of nodes added as neighbors. Including nodes that do not exist causes an exeption</param>
     /// <param name="blockedNodes">List of impassable Nodes for this instance of GetPath, used for avoiding corner diagonals</param>
     /// <returns>List of Nodes in the path, in order first to last</returns>
-    public List<Node> GetPath(Node start, Node goal, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, bool orthogonal = false)
+    public List<Node> GetPath(Node start, Node goal, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, bool orthogonalOnly = false)
     {
         startNode = start;
         goalNode = goal;
@@ -53,7 +53,7 @@ public class AStar : Singleton<AStar>
         int i = 0;
         while (openList.Count > 0 && path == null && i < 1000)   // Repeats until all tiles have been searched, a path is found or it has tried 1000 nodes (1k nodes may be too low for very large maps)
         {
-            List<Node> neighbors = FindNeighbors(current, allowedNodes, orthogonal);   // Finds neighbor Nodes that actually exist
+            List<Node> neighbors = FindNeighbors(current, allowedNodes, orthogonalOnly);   // Finds neighbor Nodes that actually exist
 
             ExamineNeighbors(neighbors, current, blockedNodes);   // Filters neighbor Nodes and scores those that pass the filter
 

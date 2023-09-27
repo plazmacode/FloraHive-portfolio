@@ -17,7 +17,7 @@ public class PathManager : Singleton<PathManager>
 
 
     /// <summary>
-    /// Uses Minimum Spanning Tree to find the missing nodes to connecto two areas
+    /// Custom Minimum Spanning Tree-inspired algorithm to find the missing nodes to connect a collection of node lists
     /// </summary>
     /// <param name="allowedNodes"></param>
     /// <returns></returns>
