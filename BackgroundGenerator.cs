@@ -9,6 +9,8 @@ public class BackgroundGenerator : MonoBehaviour
     [SerializeField] private int textureWidth = 512;
     [SerializeField] private int textureHeight = 512;
     [SerializeField] private float scale;
+    [SerializeField] private Color color;
+
     /// <summary>
     /// Higher value makes the texture width height smaller (better performance) <br></br>
     /// Keeps same width and height by using transform scale to increase size again.
@@ -81,8 +83,8 @@ public class BackgroundGenerator : MonoBehaviour
                 // Apply darkness to the color
                 perlinValue *= darkness;
 
-                Color color = new Color(perlinValue * 0.5f, perlinValue * 0.8f, perlinValue * 0.2f);
-                pixels[x + y * textureWidth] = color;
+                Color textureColor = new Color(perlinValue * color.r, perlinValue * color.g, perlinValue * color.b);
+                pixels[x + y * textureWidth] = textureColor;
             }
         }
 
