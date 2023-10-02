@@ -33,6 +33,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
     public int WavesBetweenPickupSpawns { get; set; } = 3;
     public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
 
+    public List<string> PickupTypes { get; set; } = new List<string>();
+
     private void Start()
     {
         // subscription to unused UpdateTileBonuses
@@ -61,7 +63,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
         for (int i = 0; i < CollectedBasePickups.Count; i++)
         {
-            bonusDamage += CollectedBasePickups[i].BonusDamage;
+            bonusDamage += CollectedBasePickups[i].CurrentBonusDamage;
         }
 
         return bonusDamage;
@@ -120,6 +122,28 @@ public class TileObjectManager : Singleton<TileObjectManager>
         {
             SpawnPickup();
         }
+    }
+
+    /// <summary>
+    /// Returns a string from PickupTypes List
+    /// </summary>
+    /// <returns></returns>
+    public string GetPickupType()
+    {
+        // Reset new random order list of types
+        if (PickupTypes.Count == 0)
+        {
+            PickupTypes.Add("Damage");
+            PickupTypes.Add("Mutation");
+            PickupTypes.Shuffle();
+        }
+
+
+        // return random type from list and remove it
+        int random = UnityEngine.Random.Range(0, PickupTypes.Count);
+        string pickupType = PickupTypes[random];
+        PickupTypes.RemoveAt(random);
+        return pickupType;
     }
 
     public void SpawnPickup()
