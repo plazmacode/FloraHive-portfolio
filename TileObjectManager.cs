@@ -33,7 +33,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     public int WavesBetweenPickupSpawns { get; set; } = 3;
     public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
 
-    public List<string> PickupTypes { get; set; } = new List<string>();
+    public List<BasePickupType> PickupTypes { get; set; } = new List<BasePickupType>();
 
     private void Start()
     {
@@ -128,20 +128,20 @@ public class TileObjectManager : Singleton<TileObjectManager>
     /// Returns a string from PickupTypes List
     /// </summary>
     /// <returns></returns>
-    public string GetPickupType()
+    public BasePickupType GetPickupType()
     {
         // Reset new random order list of types
         if (PickupTypes.Count == 0)
         {
-            PickupTypes.Add("Damage");
-            PickupTypes.Add("Mutation");
+            PickupTypes.Add(BasePickupType.GlobalDamageBonus);
+            PickupTypes.Add(BasePickupType.Mutation);
             PickupTypes.Shuffle();
         }
 
 
         // return random type from list and remove it
         int random = UnityEngine.Random.Range(0, PickupTypes.Count);
-        string pickupType = PickupTypes[random];
+        BasePickupType pickupType = PickupTypes[random];
         PickupTypes.RemoveAt(random);
         return pickupType;
     }
