@@ -155,7 +155,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Dense Forest
         TerrainTypes.Add("Dense Forest", new TerrainType());
         TerrainTypes["Dense Forest"].MaxRemovedBeforeRegenerate = 0.7f;
-        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.29f, 0.4f, terrainSprites.GrassTiles);
+        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.29f, 0.5f, terrainSprites.GrassTiles);
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.8f, terrainSprites.GrassTiles);
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(0.13f, 0.2f, terrainSprites.SandTiles);
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.2f, terrainSprites.StoneTiles);
