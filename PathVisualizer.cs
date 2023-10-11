@@ -134,10 +134,12 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
 
     private void UpdateVisualizers()
     {
+        float scaledPathSpeed = Mathf.Clamp(pathSpeed * Time.timeScale, 0, 2.8f * pathSpeed); // clamp 4x speed to only make arrows 2.8x faster
         // Update moving arrows
         for (int j = 0; j < points.Count; j++)
         {
-            interpolateAmount[j] = (interpolateAmount[j] + Time.deltaTime * pathSpeed) % 1f;
+
+            interpolateAmount[j] = (interpolateAmount[j] + scaledPathSpeed * Time.unscaledDeltaTime) % 1f;
 
             for (int i = 0; i < points[j].Count - 1; i++)
             {
