@@ -165,6 +165,25 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     }
 
     /// <summary>
+    /// Overload for changing WARN texts
+    /// IS ORIGINAL STILL NEEDED?
+    /// </summary>
+    /// <param name="gridPosition"></param>
+    /// <param name="color"></param>
+    /// <param name="maxAliveTime"></param>
+    /// <param name="a"></param>
+    public void CreateTileMarker(Vector2Int gridPosition, Color color, int maxAliveTime, string topText = "WARN", string bottomText = "WARN")
+    {
+        TileMarker tileMarker = Instantiate(tileMarkerPrefab, transform);
+        tileMarker.MaxAliveTime = maxAliveTime;
+        tileMarker.MarkerColor = color;
+        tileMarker.MarkerTopText = topText;
+        tileMarker.MarkerBottomText = bottomText;
+        tileMarker.transform.position = TileManager.Instance.GetTileWorldCenter(gridPosition);
+        tileMarker.Init();
+    }
+
+    /// <summary>
     /// Colors the active paths grey, and creates a preview path based on hovered tile. <br></br>
     /// Recolor of active path happens as long as you cannot deselect?
     /// </summary>
