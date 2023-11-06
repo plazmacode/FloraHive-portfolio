@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -23,6 +24,11 @@ public class TileManager : Singleton<TileManager>
 
     void Awake()
     {
+        if (SaveSystem.Instance.IsLoading)
+        {
+            return;
+        }
+
         if (tileValues == null)
         {
             InitializeTileMap();
@@ -31,7 +37,34 @@ public class TileManager : Singleton<TileManager>
             ResetTilemap();
         }
     }
-    
+
+#if UNITY_EDITOR
+    private void OnDrawGizmos()
+    {
+        GUIStyle trueStyle = new GUIStyle();
+        trueStyle.normal.textColor = Color.blue;
+        trueStyle.fontSize = 18;
+        trueStyle.alignment = TextAnchor.MiddleCenter;
+
+        GUIStyle falseStyle = new GUIStyle();
+        falseStyle.normal.textColor = Color.red;
+        falseStyle.fontSize = 18;
+        falseStyle.alignment = TextAnchor.MiddleCenter;
+
+        foreach (KeyValuePair<Vector2Int, TileValue> kvp in TileValues)
+        {
+            Vector3 labelPosition = kvp.Value.WorldPosition + Vector3.up * 0.3f;
+
+            Handles.Label(labelPosition, $"HasObstacle: {kvp.Value.HasObstacle}", kvp.Value.HasObstacle ? trueStyle : falseStyle);
+
+            //Vector3 labelPosition2 = kvp.Value.WorldPosition + Vector3.up * 0.1f;
+            //Handles.Label(labelPosition2, $"PermanentObstacle: {kvp.Value.IsPermanentObstacle}", kvp.Value.IsPermanentObstacle ? trueStyle :  falseStyle);
+
+        }
+    }
+#endif
+
+
     /// <summary>
     /// Clears the tilemap and and initializes it again.
     /// </summary>
@@ -40,6 +73,7 @@ public class TileManager : Singleton<TileManager>
         Tilemap.ClearAllTiles();
         TileValues.Clear();
         Pathfinding.Instance.AllNodes.Clear();
+        Debug.Log("Clearing nodes");
         InitializeTileMap();
     }
 

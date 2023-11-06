@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Unity.VisualScripting;
 using UnityEngine;
 
 /// <summary>
@@ -36,6 +37,9 @@ public class TileValue
             return temp;
         }
     }
+
+    
+
 
     public bool IsPermanentObstacle { get; set; } = false;
     public bool HasObstacle { get; set; } = false;

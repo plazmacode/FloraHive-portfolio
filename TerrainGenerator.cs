@@ -111,20 +111,25 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private void Awake()
     {
-        if (!SaveSystem.Instance.IsLoading)
+        if (SaveSystem.Instance.IsLoading)
         {
-            InitializeSeed();
-            SetupTerrainNoiseSettings();
+            return;
         }
+
+        InitializeSeed();
+        SetupTerrainNoiseSettings();
     }
 
     void Start()
     {
-        if (!SaveSystem.Instance.IsLoading)
+        if (SaveSystem.Instance.IsLoading)
         {
-            GenerateTerrain();
-            DebugTerrainGenerator();
+            SaveSystem.Instance.LoadBattle();
+            return;
         }
+
+        GenerateTerrain();
+        DebugTerrainGenerator();
     }
 
     /// <summary>
