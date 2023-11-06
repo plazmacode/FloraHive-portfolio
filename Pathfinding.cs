@@ -125,7 +125,6 @@ public class Pathfinding : Singleton<Pathfinding>
         {
             // Get path to next Node
             List<Node> pathToNode = AStar.Instance.GetPath(pathNodes[i], pathNodes[i + 1], allowedNodes, blockedNodes);
-
             // Null check to prevent throwing errors.
             if (pathToNode == null)
             {
@@ -522,6 +521,9 @@ public class Pathfinding : Singleton<Pathfinding>
         foreach (Node node in AllNodes.Values)
         {
             node.Parent = null;
+            //node.F = 0;
+            //node.G = 0;
+            //node.H = 0;
         }
     }
 }

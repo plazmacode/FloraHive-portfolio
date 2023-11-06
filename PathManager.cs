@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 /// <summary>
@@ -113,7 +114,7 @@ public class PathManager : Singleton<PathManager>
             allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilter);
         }
         Dictionary<Vector2Int, Node> blockedNodes = Pathfinding.Instance.GetBlockedNodes(allowedNodes);
-
+        TileManager.Instance.ColorTiles(pathNodes, Color.red);
         List<Node> path = Pathfinding.Instance.GetMultiNodePath(pathNodes, allowedNodes, blockedNodes);
 
         bool isBlocked;
@@ -130,7 +131,7 @@ public class PathManager : Singleton<PathManager>
         // if a path Node is missing from the returned path then it is incomplete.
         foreach (Node node in pathNodes)
         {
-            if (!path.Contains(node))
+            if (!path.Any(x => x.GridPosition != node.GridPosition))
             {
                 isBlocked = true;
             }

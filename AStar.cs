@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ public class AStar : Singleton<AStar>
     private Node goalNode;
 
     public bool PathBlocked { get; set; }
-
+    public List<string> debugList = new List<string>();
 
     /// <summary>
     /// Initializes open and clsoed list, sets current node to startPosition.
@@ -40,7 +41,7 @@ public class AStar : Singleton<AStar>
     /// <param name="allowedNodes">List of nodes added as neighbors. Including nodes that do not exist causes an exeption</param>
     /// <param name="blockedNodes">List of impassable Nodes for this instance of GetPath, used for avoiding corner diagonals</param>
     /// <returns>List of Nodes in the path, in order first to last</returns>
-    public List<Node> GetPath(Node start, Node goal, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, bool orthogonalOnly = false)
+    public List<Node> GetPath(Node start, Node goal, Dictionary<Vector2Int, Node> allowedNodes, Dictionary<Vector2Int, Node> blockedNodes, bool orthogonalOnly = false, bool isDebug = false)
     {
         startNode = start;
         goalNode = goal;
@@ -54,19 +55,41 @@ public class AStar : Singleton<AStar>
         while (openList.Count > 0 && path == null && i < 1000)   // Repeats until all tiles have been searched, a path is found or it has tried 1000 nodes (1k nodes may be too low for very large maps)
         {
             List<Node> neighbors = FindNeighbors(current, allowedNodes, orthogonalOnly);   // Finds neighbor Nodes that actually exist
-
-            ExamineNeighbors(neighbors, current, blockedNodes);   // Filters neighbor Nodes and scores those that pass the filter
+            ExamineNeighbors(neighbors, current, blockedNodes, isDebug:isDebug);   // Filters neighbor Nodes and scores those that pass the filter
 
             UpdateCurrentNode(ref current);   // Add current Node to the closed List and find the next current Node
-
-            path = TryGeneratePath(current);   // Check if the new current Node is the goal Node and generate the final path List if true
+            if (isDebug)
+            {
+                debugList.Add($"{current.GridPosition} {current.F} {current.G} {current.H} ");
+            }
+            path = TryGeneratePath(current, isDebug);   // Check if the new current Node is the goal Node and generate the final path List if true
 
             i++;
+        }
+        if (isDebug)
+        {
+            Debug.Log("current:" + current.GridPosition);
+            Debug.Log("goalNode:" + goalNode.GridPosition);
+            DebugSave();
         }
 
         current = null;
 
         return path;
+    }
+
+    private void DebugSave()
+    {
+        string filePath = "output.txt";
+
+        // Use StreamWriter to write the list of strings to a text file
+        using (StreamWriter writer = new StreamWriter(filePath))
+        {
+            foreach (string line in debugList)
+            {
+                writer.WriteLine(line); // Write each string as a new line
+            }
+        }
     }
 
     /// <summary>
@@ -161,7 +184,7 @@ public class AStar : Singleton<AStar>
     /// <param name="currentNode">Node being checked for</param>
     /// <param name="blockedNodes">List of Nodes to ignore</param>
     /// <param name="avoidCornerDiagonals"></param>
-    private void ExamineNeighbors(List<Node> neighbors, Node currentNode, Dictionary<Vector2Int, Node> blockedNodes, bool avoidCornerDiagonals = true)
+    private void ExamineNeighbors(List<Node> neighbors, Node currentNode, Dictionary<Vector2Int, Node> blockedNodes, bool avoidCornerDiagonals = true, bool isDebug = false)
     {
         for (int i = 0; i < neighbors.Count; i++)   // For every neighbor
         {
@@ -179,12 +202,12 @@ public class AStar : Singleton<AStar>
             {
                 if (currentNode.G + gScore < neighbor.G)
                 {
-                    CalculateValues(currentNode, neighbor, gScore);
+                    CalculateValues(currentNode, neighbor, gScore, isDebug);
                 }
             }
             else if (!closedList.Contains(neighbor))   // Else, calculate and add it to the open list
             {
-                CalculateValues(currentNode, neighbor, gScore);
+                CalculateValues(currentNode, neighbor, gScore, isDebug);
 
                 openList.Add(neighbor);
             }
@@ -218,10 +241,13 @@ public class AStar : Singleton<AStar>
         return true;
     }
 
-    private void CalculateValues(Node parent, Node neighbor, int cost)
+    private void CalculateValues(Node parent, Node neighbor, int cost, bool isDebug = false)
     {
         neighbor.Parent = parent;
-
+        if (isDebug)
+        {
+            Debug.Log("called");
+        }
         neighbor.G = parent.G + cost;
 
         neighbor.H = (Math.Abs(neighbor.GridPosition.x - goalNode.GridPosition.x) + Math.Abs(neighbor.GridPosition.y - goalNode.GridPosition.y)) * 10;
@@ -268,13 +294,27 @@ public class AStar : Singleton<AStar>
     /// </summary>
     /// <param name="current"></param>
     /// <returns>Final path Node List if successful, null if failed</returns>
-    private List<Node> TryGeneratePath(Node current)
+    private List<Node> TryGeneratePath(Node current, bool isDebug = false)
     {
-        if (current == goalNode)
+        if (current.GridPosition == goalNode.GridPosition)
         {
+            int cc = 0;
+            foreach (Node node in Pathfinding.Instance.AllNodes.Values)
+            {
+                if (node.Parent == null)
+                {
+                    cc++;
+                }
+            }
+
+            if (isDebug)
+            {
+                Debug.Log(cc);
+            }
+
             List<Node> finalPath = new List<Node>();
             int loop = 0;
-            while (current != startNode && loop < 1000)
+            while (current.GridPosition != startNode.GridPosition && loop < 1000)
             {
                 loop++;
                 finalPath.Add(current);
@@ -287,7 +327,6 @@ public class AStar : Singleton<AStar>
             finalPath.Reverse();
             return finalPath;
         }
-
         return null;
     }
 }
