@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -110,14 +111,20 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private void Awake()
     {
-        InitializeSeed();
-        SetupTerrainNoiseSettings();
+        if (!SaveSystem.Instance.IsLoading)
+        {
+            InitializeSeed();
+            SetupTerrainNoiseSettings();
+        }
     }
 
     void Start()
     {
-        GenerateTerrain();
-        DebugTerrainGenerator();
+        if (!SaveSystem.Instance.IsLoading)
+        {
+            GenerateTerrain();
+            DebugTerrainGenerator();
+        }
     }
 
     /// <summary>
