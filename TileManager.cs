@@ -38,43 +38,43 @@ public class TileManager : Singleton<TileManager>
         }
     }
 
-#if UNITY_EDITOR
-    private void OnDrawGizmos()
-    {
-        GUIStyle trueStyle = new GUIStyle();
-        trueStyle.normal.textColor = Color.blue;
-        trueStyle.fontSize = 18;
-        trueStyle.alignment = TextAnchor.MiddleCenter;
+//#if UNITY_EDITOR
+//    private void OnDrawGizmos()
+//    {
+//        GUIStyle trueStyle = new GUIStyle();
+//        trueStyle.normal.textColor = Color.blue;
+//        trueStyle.fontSize = 18;
+//        trueStyle.alignment = TextAnchor.MiddleCenter;
 
-        GUIStyle falseStyle = new GUIStyle();
-        falseStyle.normal.textColor = Color.red;
-        falseStyle.fontSize = 18;
-        falseStyle.alignment = TextAnchor.MiddleCenter;
+//        GUIStyle falseStyle = new GUIStyle();
+//        falseStyle.normal.textColor = Color.red;
+//        falseStyle.fontSize = 18;
+//        falseStyle.alignment = TextAnchor.MiddleCenter;
 
-        foreach (KeyValuePair<Vector2Int, TileValue> kvp in TileValues)
-        {
-            Vector3 labelPosition = kvp.Value.WorldPosition + Vector3.up * 0.3f;
-            Vector3 labelPosition2 = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.05f);
+//        foreach (KeyValuePair<Vector2Int, TileValue> kvp in TileValues)
+//        {
+//            Vector3 labelPosition = kvp.Value.WorldPosition + Vector3.up * 0.3f;
+//            Vector3 labelPosition2 = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.05f);
 
-            Handles.Label(labelPosition, $"GridPosition: {kvp.Value.GridPosition}", trueStyle);
+//            Handles.Label(labelPosition, $"GridPosition: {kvp.Value.GridPosition}", trueStyle);
 
 
-            Vector3 labelF = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.1f);
-            Vector3 labelG = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.15f);
-            Vector3 labelH = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.2f);
-            Handles.Label(labelF, $"F: {kvp.Value.TileNode.F}", trueStyle);
-            Handles.Label(labelG, $"G: {kvp.Value.TileNode.G}", trueStyle);
-            Handles.Label(labelH, $"H: {kvp.Value.TileNode.H}", trueStyle);
-            //Handles.Label(labelPosition, $"HasObstacle: {kvp.Value.HasObstacle}", kvp.Value.HasObstacle ? trueStyle : falseStyle);
+//            Vector3 labelF = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.1f);
+//            Vector3 labelG = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.15f);
+//            Vector3 labelH = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.2f);
+//            Handles.Label(labelF, $"F: {kvp.Value.TileNode.F}", trueStyle);
+//            Handles.Label(labelG, $"G: {kvp.Value.TileNode.G}", trueStyle);
+//            Handles.Label(labelH, $"H: {kvp.Value.TileNode.H}", trueStyle);
+//            //Handles.Label(labelPosition, $"HasObstacle: {kvp.Value.HasObstacle}", kvp.Value.HasObstacle ? trueStyle : falseStyle);
 
-            Handles.Label(labelPosition2, kvp.Value.TileNode.Parent != null ? $"ParentNode: {kvp.Value.TileNode.Parent.GridPosition}" : "ParentNode: false", kvp.Value.TileNode.Parent != null ? trueStyle : falseStyle);
+//            Handles.Label(labelPosition2, kvp.Value.TileNode.Parent != null ? $"ParentNode: {kvp.Value.TileNode.Parent.GridPosition}" : "ParentNode: false", kvp.Value.TileNode.Parent != null ? trueStyle : falseStyle);
 
-            //Vector3 labelPosition2 = kvp.Value.WorldPosition + Vector3.up * 0.1f;
-            //Handles.Label(labelPosition2, $"PermanentObstacle: {kvp.Value.IsPermanentObstacle}", kvp.Value.IsPermanentObstacle ? trueStyle :  falseStyle);
+//            //Vector3 labelPosition2 = kvp.Value.WorldPosition + Vector3.up * 0.1f;
+//            //Handles.Label(labelPosition2, $"PermanentObstacle: {kvp.Value.IsPermanentObstacle}", kvp.Value.IsPermanentObstacle ? trueStyle :  falseStyle);
 
-        }
-    }
-#endif
+//        }
+//    }
+//#endif
 
 
     /// <summary>
