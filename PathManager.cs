@@ -114,7 +114,6 @@ public class PathManager : Singleton<PathManager>
             allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilter);
         }
         Dictionary<Vector2Int, Node> blockedNodes = Pathfinding.Instance.GetBlockedNodes(allowedNodes);
-        TileManager.Instance.ColorTiles(pathNodes, Color.red);
         List<Node> path = Pathfinding.Instance.GetMultiNodePath(pathNodes, allowedNodes, blockedNodes);
 
         bool isBlocked;
