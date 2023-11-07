@@ -24,6 +24,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     private List<BasePickup> basePickups = new List<BasePickup>();
 
     /// <summary>
+    /// Might be obsolete as pickups only give mutations now.
     /// Pickups that have been collected and will be used to Calculate the current Pickup bonuses <br></br>
     /// See <see cref="GetPickupDamage"/>
     /// </summary>
@@ -34,6 +35,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
     public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
 
     public List<BasePickupType> PickupTypes { get; set; } = new List<BasePickupType>();
+    public GameObject TileBonusPrefab { get => tileBonusPrefab; set => tileBonusPrefab = value; }
+    public BasePickup BasePickupPrefab { get => basePickupPrefab; set => basePickupPrefab = value; }
 
     private void Start()
     {
@@ -99,7 +102,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
         for (int i = 0; i < amount; i++)
         {
-            TileBonus tileBonus = Instantiate(tileBonusPrefab, transform).GetComponent<TileBonus>();
+            TileBonus tileBonus = Instantiate(TileBonusPrefab, transform).GetComponent<TileBonus>();
+
             Vector2Int position = positions[TerrainGenerator.Instance.TerrainRandom.Next(positions.Count)];
             tileBonus.GridPosition = position;
 
@@ -170,7 +174,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
             Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 5, 12).GridPosition;
 
-            BasePickup basePickup = Instantiate(basePickupPrefab, transform);
+            BasePickup basePickup = Instantiate(BasePickupPrefab, transform);
             basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
             basePickup.GridPosition = pos;
             BasePickups.Add(basePickup);
