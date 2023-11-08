@@ -124,7 +124,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     {
         if (SaveSystem.Instance.IsLoading)
         {
-            SaveSystem.Instance.LoadBattle();
+            SaveSystem.Instance.LoadBattle(DataPersistenceSystem.Instance.GameData);
             return;
         }
 
