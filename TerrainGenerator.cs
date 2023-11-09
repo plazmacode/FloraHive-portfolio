@@ -111,7 +111,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private void Awake()
     {
-        if (SaveSystem.Instance.IsLoading)
+        if (BattleSaveSystem.Instance.IsLoading)
         {
             return;
         }
@@ -122,9 +122,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     void Start()
     {
-        if (SaveSystem.Instance.IsLoading)
+        if (BattleSaveSystem.Instance.IsLoading)
         {
-            SaveSystem.Instance.LoadBattle(DataPersistenceSystem.Instance.GameData);
+            BattleSaveSystem.Instance.LoadBattle(DataPersistenceSystem.Instance.GameData);
             return;
         }
 
