@@ -188,7 +188,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     public void GenerateTerrain()
     {
-        string newTerrainType = RunManager.Instance.CurrentBattleData.TerrainType;
+        string newTerrainType = RunManager.Instance.CurrentBattleData.Terrain;
         if (TerrainTypes.ContainsKey(newTerrainType))
         {
             terrainType = newTerrainType;
@@ -227,7 +227,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Each part of the terrain must have a different offset, otherwise they would overlap eachother
         if (terrainType == null)
         {
-            terrainType = RunManager.Instance.CurrentBattleData.TerrainType;
+            terrainType = RunManager.Instance.CurrentBattleData.Terrain;
         }
         foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes[terrainType].TerrainNoiseSettingsDictionary.Values)
         {
