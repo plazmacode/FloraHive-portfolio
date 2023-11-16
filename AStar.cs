@@ -58,19 +58,10 @@ public class AStar : Singleton<AStar>
             ExamineNeighbors(neighbors, current, blockedNodes, isDebug:isDebug);   // Filters neighbor Nodes and scores those that pass the filter
 
             UpdateCurrentNode(ref current);   // Add current Node to the closed List and find the next current Node
-            if (isDebug)
-            {
-                debugList.Add($"{current.GridPosition} {current.F} {current.G} {current.H} ");
-            }
+
             path = TryGeneratePath(current, isDebug);   // Check if the new current Node is the goal Node and generate the final path List if true
 
             i++;
-        }
-        if (isDebug)
-        {
-            Debug.Log("current:" + current.GridPosition);
-            Debug.Log("goalNode:" + goalNode.GridPosition);
-            DebugSave();
         }
 
         current = null;
@@ -244,10 +235,7 @@ public class AStar : Singleton<AStar>
     private void CalculateValues(Node parent, Node neighbor, int cost, bool isDebug = false)
     {
         neighbor.Parent = parent;
-        if (isDebug)
-        {
-            Debug.Log("called");
-        }
+
         neighbor.G = parent.G + cost;
 
         neighbor.H = (Math.Abs(neighbor.GridPosition.x - goalNode.GridPosition.x) + Math.Abs(neighbor.GridPosition.y - goalNode.GridPosition.y)) * 10;
@@ -298,20 +286,6 @@ public class AStar : Singleton<AStar>
     {
         if (current.GridPosition == goalNode.GridPosition)
         {
-            int cc = 0;
-            foreach (Node node in Pathfinding.Instance.AllNodes.Values)
-            {
-                if (node.Parent == null)
-                {
-                    cc++;
-                }
-            }
-
-            if (isDebug)
-            {
-                Debug.Log(cc);
-            }
-
             List<Node> finalPath = new List<Node>();
             int loop = 0;
             while (current.GridPosition != startNode.GridPosition && loop < 1000)
