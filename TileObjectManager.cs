@@ -172,7 +172,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
             // Bug not reproducible maybe fixed?
             // If not fixed call GetExcludedPickupNodes() as paramter for GetRandomMultiAccessibleNode
 
-            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 5, 12).GridPosition;
+            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 5, 10).GridPosition;
 
             BasePickup basePickup = Instantiate(BasePickupPrefab, transform);
             basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
