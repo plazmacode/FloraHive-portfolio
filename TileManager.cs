@@ -24,7 +24,7 @@ public class TileManager : Singleton<TileManager>
 
     void Awake()
     {
-        if (BattleSaveSystem.Instance.IsLoading)
+        if (BattleSaveSystem.Instance.IsLoading || BattleSaveSystem.Instance.IsLoadingTutorial)
         {
             return;
         }
