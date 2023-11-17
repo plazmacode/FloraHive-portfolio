@@ -172,7 +172,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     /// <param name="color"></param>
     /// <param name="maxAliveTime"></param>
     /// <param name="a"></param>
-    public void CreateTileMarker(Vector2Int gridPosition, Color color, int maxAliveTime, string topText = "WARN", string bottomText = "WARN")
+    public TileMarker CreateTileMarker(Vector2Int gridPosition, Color color, int maxAliveTime, string topText = "WARN", string bottomText = "WARN")
     {
         TileMarker tileMarker = Instantiate(tileMarkerPrefab, transform);
         tileMarker.MaxAliveTime = maxAliveTime;
@@ -181,6 +181,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         tileMarker.MarkerBottomText = bottomText;
         tileMarker.transform.position = TileManager.Instance.GetTileWorldCenter(gridPosition);
         tileMarker.Init();
+        return tileMarker;
     }
 
     /// <summary>
