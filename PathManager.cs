@@ -130,7 +130,8 @@ public class PathManager : Singleton<PathManager>
         // if a path Node is missing from the returned path then it is incomplete.
         foreach (Node node in pathNodes)
         {
-            if (!path.Any(x => x.GridPosition != node.GridPosition))
+            // first check is with multi path node
+            if (!path.Any(x => x.GridPosition == node.GridPosition))
             {
                 isBlocked = true;
             }
