@@ -141,7 +141,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Generates a random seed if seed is 0 in Inspector. Make sure to check Debug Controller as it overrides this class.
     /// </summary>
-    private void InitializeSeed()
+    public void InitializeSeed()
     {
         // UnityEngine Random class' seed can only be set at start.
         if (TerrainSeed != 0)
@@ -189,20 +189,26 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         Debug.Log("Seed: " + currentSeed); // The reason it logs a new seed is because it got a blocked terrain, where the base is stuck.
     }
 
-    /// <summary>
-    /// Generates the terrain, parameters for different types to be added later.
-    /// </summary>
-    public void GenerateTerrain()
+    public void SetTerrainType()
     {
         string newTerrainType = RunManager.Instance.CurrentBattleData.Terrain;
         if (TerrainTypes.ContainsKey(newTerrainType))
         {
             terrainType = newTerrainType;
-        } else
+        }
+        else
         {
             terrainType = "Sparse Forest";
             Debug.Log("terrainType not found: " + newTerrainType);
         }
+    }
+
+    /// <summary>
+    /// Generates the terrain, parameters for different types to be added later.
+    /// </summary>
+    public void GenerateTerrain()
+    {
+        SetTerrainType();
 
         MaxRemovedBeforeRegenerate = TerrainTypes[terrainType].MaxRemovedBeforeRegenerate;
 
@@ -336,7 +342,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Used to fill entire map with the default terrain type, such as grass
     /// </summary>
     /// <param name="groundTileName"></param>
-    private void PlaceDefaultGroundTile(string groundTileName)
+    public void PlaceDefaultGroundTile(string groundTileName)
     {
         foreach (Vector2Int position in WalkableTerrain)
         {
@@ -362,7 +368,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="TerrainTypes"/> to generate patches of tiles
     /// </summary>
     /// <param name="terrainSettingName">The key used in <see cref="TerrainTypes"/> <br></br> It also has to match the name of the tile asset</param>
-    private void GenerateGround(string terrainSettingName)
+    public void GenerateGround(string terrainSettingName)
     {
         // For phase one the only important part is making the terrain a little more visually interesting.
         // But patches could be used to change TerrainValues
