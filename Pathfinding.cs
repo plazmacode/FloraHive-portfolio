@@ -182,6 +182,38 @@ public class Pathfinding : Singleton<Pathfinding>
     }
 
     /// <summary>
+    /// Returns a list of nodes that are connected and has the given size
+    /// </summary>
+    /// <param name="size"></param>
+    /// <param name="allowedNodes"></param>
+    /// <returns></returns>
+    public List<Node> FindNodeAreaWithSize(int size, List<Node> allowedNodes)
+    {
+        List<Node> allowedNodesCopy = new List<Node>(allowedNodes);
+        List<Node> resultNodeArea = new List<Node>();
+
+        while (allowedNodesCopy.Count > 0)
+        {
+            resultNodeArea = FindAllConnectedNodes(allowedNodesCopy.First(), allowedNodes);
+
+            if (resultNodeArea.Count > size)
+            {
+                // remove nodes in area that was below the size
+                for (int i = 0; i < resultNodeArea.Count; i++)
+                {
+                    allowedNodesCopy.Remove(resultNodeArea[i]);
+                }
+            }
+            else
+            {
+                return resultNodeArea;
+            }
+        }
+
+        return resultNodeArea;
+    }
+
+    /// <summary>
     /// Sorts list of connecting nodes to make shortest path <br></br>
     /// Only optimizes the order of Nodes between the first and last. Has no effect on path Node Lists with less than 4 Nodes
     /// </summary>
