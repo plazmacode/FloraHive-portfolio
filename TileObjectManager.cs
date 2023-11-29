@@ -38,7 +38,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     public GameObject TileBonusPrefab { get => tileBonusPrefab; set => tileBonusPrefab = value; }
     public BasePickup BasePickupPrefab { get => basePickupPrefab; set => basePickupPrefab = value; }
 
-    private void Start()
+    public void Start()
     {
         // subscription to unused UpdateTileBonuses
         EventManager.Instance.WaveCompleteEvent += UpdateTileBonuses;
