@@ -342,11 +342,11 @@ public class Pathfinding : Singleton<Pathfinding>
         // Random waypoints are always the same with this implementation
 
         // Uses AllNodes if no allowed Nodes List is provided
+
         if (allowedNodes == null)
         {
             allowedNodes = AllNodes;
         }
-
         List<Node> notPermanentBlockedNodes = new List<Node>();
 
         foreach (Node node in allowedNodes.Values)
@@ -392,7 +392,6 @@ public class Pathfinding : Singleton<Pathfinding>
         while (blocked && loop < 1000)
         {
             loop++;
-
             randomNode = GetRandomNode(allowedNodesCopy);
 
             List<Node> checkPath = AStar.Instance.GetPath(randomNode, checkNode, allowedNodes, blockedNodes);
@@ -439,8 +438,9 @@ public class Pathfinding : Singleton<Pathfinding>
             }
         }
 
+
         // Runs through every entry on allowed nodes copy, until empty or a path has been confirmed
-        while (blocked && loop < 1000)
+        while (blocked && loop < 1000 && allowedNodesCopy.Count > 0)
         {
             loop++;
 
@@ -484,7 +484,7 @@ public class Pathfinding : Singleton<Pathfinding>
 
             if (allowedNodesCopy.Count == 0)
             {
-                blocked = false;
+                blocked = true;
             }
         }
 
