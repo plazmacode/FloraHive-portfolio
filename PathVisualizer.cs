@@ -261,6 +261,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         }
 
         // Set LineRenderer's positions
+        lineRenderer.positionCount = 0; // clear lineRenderer;
         lineRenderer.positionCount = nodes.Count;
         lineRenderer.useWorldSpace = false;
 

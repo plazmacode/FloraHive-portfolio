@@ -280,6 +280,7 @@ public class PathManager : Singleton<PathManager>
         }
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
         TileManager.Instance.ColorTiles(MovementList, color);
+        TowerMovementPreview.Instance?.EnableTowerMovementPath(startNode.Tile, MovementList);
     }
 
     /// <summary>
