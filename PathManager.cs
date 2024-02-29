@@ -14,6 +14,11 @@ public class PathManager : Singleton<PathManager>
 
     List<Node> movementList = new List<Node>();
 
+    /// <summary>
+    /// Use to create tower allowed list
+    /// </summary>
+    public Node AllowedTowerNode { get; set; } = new Node(true) { Tile = new TileValue() { HasObstacle = false, IsPermanentObstacle = false } };
+
     public List<Node> MovementList { get => movementList; set => movementList = value; }
 
 
