@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using UnityEngine;
 
 /// <summary>
@@ -17,7 +16,7 @@ public class PathManager : Singleton<PathManager>
     /// <summary>
     /// Use to create tower allowed list
     /// </summary>
-    public Node AllowedTowerNode { get; set; } = new Node(true) { Tile = new TileValue() { HasObstacle = false, IsPermanentObstacle = false } };
+    public Node AllowedTowerNode { get; set; } = new Node(true) { Tile = new TileValue() { IsPermanentObstacle = false, HasObstacle = false } };
 
     public List<Node> MovementList { get => movementList; set => movementList = value; }
 
@@ -146,40 +145,7 @@ public class PathManager : Singleton<PathManager>
     }
 
     /// <summary>
-    /// Replace this old method with the filtered version
-    /// </summary>
-    /// <param name="nodeList"></param>
-    /// <returns></returns>
-    public List<Node> FindOrthogonalNeighbors(List<Node> nodeList)
-    {
-        List<Node> newList = new List<Node>(nodeList);
-
-        foreach (Node node in nodeList)
-        {
-            for (int x = -1; x <= 1; x++)
-            {
-                for (int y = -1; y <= 1; y++)
-                {
-                    if((x == 0 || y == 0) && (x != 0 || y != 0))
-                    {
-                        Node neighbor;
-                        Pathfinding.Instance.AllNodes.TryGetValue(new Vector2Int(node.GridPosition.x + x, node.GridPosition.y + y), out neighbor);
-                        if (neighbor != null)
-                        {
-                            if (!neighbor.Tile.IsPermanentObstacle && !neighbor.Tile.HasObstacle && !newList.Contains(neighbor))
-                            {
-                                newList.Add(neighbor);
-                            }
-                        }
-                    }
-                }
-            }
-        }      
-        return newList;
-    }
-
-    /// <summary>
-    /// Filtered version
+    /// Filtered version single step
     /// </summary>
     /// <param name="node"></param>
     /// <returns></returns>
@@ -199,6 +165,71 @@ public class PathManager : Singleton<PathManager>
                         if (allowedNodes.Contains(neighbor) && !newList.Contains(neighbor))
                         {
                             newList.Add(neighbor);
+                        }
+                    }
+                }
+            }
+        }
+        return newList;
+    }
+
+    /// <summary>
+    /// Finds orthogonal neighbors to neighbors currently in the list. WARNING filter is hardcoded
+    /// </summary>
+    /// <param name="nodeList"></param>
+    /// <returns></returns>
+    public List<Node> FindOrthogonalNeighbors(List<Node> nodeList)
+    {
+        List<Node> newList = new List<Node>(nodeList);
+
+        foreach (Node node in nodeList)
+        {
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    if ((x == 0 || y == 0) && (x != 0 || y != 0))
+                    {
+                        Node neighbor;
+                        Pathfinding.Instance.AllNodes.TryGetValue(new Vector2Int(node.GridPosition.x + x, node.GridPosition.y + y), out neighbor);
+                        if (neighbor != null)
+                        {
+                            if (!neighbor.Tile.IsPermanentObstacle && !neighbor.Tile.HasObstacle && !newList.Contains(neighbor))
+                            {
+                                newList.Add(neighbor);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return newList;
+    }
+
+    /// <summary>
+    /// Filtered version WIP, idk if filter implementation works
+    /// </summary>
+    /// <param name="node"></param>
+    /// <returns></returns>
+    public List<Node> FindOrthogonalNeighbors(List<Node> nodeList, List<Node> allowedNodes)
+    {
+        List<Node> newList = new List<Node>(nodeList);
+        foreach (Node node in nodeList)
+        {
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    if ((x == 0 || y == 0) && (x != 0 || y != 0))
+                    {
+                        Node neighbor;
+                        Pathfinding.Instance.AllNodes.TryGetValue(new Vector2Int(node.GridPosition.x + x, node.GridPosition.y + y), out neighbor);
+                        if (neighbor != null)
+                        {
+                            if (allowedNodes.Contains(neighbor) && !newList.Contains(neighbor))
+                            {
+                                newList.Add(neighbor);
+                            }
                         }
                     }
                 }
@@ -233,18 +264,22 @@ public class PathManager : Singleton<PathManager>
         return nodeAreas;
     }
 
-    public bool CheckSwapMovement (Tower tower1, Tower tower2)
+    public bool CheckSwapMovement(Tower tower1, Tower tower2)
     {
         List<Node> tower1Moves = new List<Node>();
         List<Node> tower2Moves = new List<Node>();
 
         Node tower1Node = tower1.GridPosition.GetNode();
         Node tower2Node = tower2.GridPosition.GetNode();
-
         tower1Moves.Add(tower1Node);
         tower2Moves.Add(tower2Node);
 
-        // Get tower 1 possible move nodes
+        Node filter = new Node(true);
+        filter.Tile.IsPermanentObstacle = false;
+        filter.Tile.HasObstacle = false;
+        List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }).Values.ToList();
+
+
         for (int i = 0; i < tower1.TowerScriptableObject.MovementRange; i++)
         {
             tower1Moves = FindOrthogonalNeighbors(tower1Moves);
@@ -277,15 +312,20 @@ public class PathManager : Singleton<PathManager>
         {
             color = Color.blue;
         }
-
+        Node filter = new Node(true);
+        filter.Tile.IsPermanentObstacle = false;
+        filter.Tile.HasObstacle = false;
         MovementList.Add(startNode);
+
+        List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }).Values.ToList();
+
         for (int i = 0; i < range; i++)
         {
             MovementList = FindOrthogonalNeighbors(MovementList);
         }
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
         TileManager.Instance.ColorTiles(MovementList, color);
-        TowerMovementPreview.Instance?.EnableTowerMovementPath(startNode.Tile, MovementList);
+        TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList);
     }
 
     /// <summary>

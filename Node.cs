@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System;
 using UnityEngine;
 
 public class Node
@@ -57,5 +56,12 @@ public class Node
     public Node(bool temp)
     {
         tempNode = temp;
+    }
+
+    public bool Adjacent(Node end)
+    {
+        return (Math.Abs(GridPosition.x - end.GridPosition.x) == 1 &&
+            GridPosition.y == end.GridPosition.y) || (GridPosition.x == end.GridPosition.x &&
+            Math.Abs(GridPosition.y - end.GridPosition.y) == 1);
     }
 }

@@ -22,7 +22,7 @@ public class Pathfinding : Singleton<Pathfinding>
     /// <param name="unfilteredNodes">Dictionary of Nodes, Vector2Int keys</param>
     /// <param name="allowedNodesList">List of Nodes, just one Node is enough</param>
     /// <returns>A filtered Dictionary of Nodes, Vector2Int keys</returns>
-    public Dictionary<Vector2Int, Node> FilterNodes(Dictionary<Vector2Int, Node> unfilteredNodes, List<Node> allowedNodesList)
+    public Dictionary<Vector2Int, Node> FilterNodes(Dictionary<Vector2Int, Node> unfilteredNodes, List<Node> allowedNodesList, bool allowTower = false)
     {
         Dictionary<Vector2Int, Node> filteredNodes = new Dictionary<Vector2Int, Node>();
 
@@ -40,8 +40,14 @@ public class Pathfinding : Singleton<Pathfinding>
                 // Compare the cached values
                 if (allowedTile.IsPermanentObstacle != nodeTile.IsPermanentObstacle ||
                     allowedTile.HasObstacle != nodeTile.HasObstacle ||
-                    allowedTile.HasTower != nodeTile.HasTower)
+                        allowedTile.HasTower != nodeTile.HasTower)
                 {
+                    // if towers allowed then it can be an obstacle but still allow passage if tower is true
+                    if (allowTower && nodeTile.HasTower)
+                    {
+                        filteredNodes.Add(node.GridPosition, node);
+                        continue;
+                    }
                     continue;
                 }
                 filteredNodes.Add(node.GridPosition, node);
@@ -168,7 +174,6 @@ public class Pathfinding : Singleton<Pathfinding>
             {
                 closedList.Add(currentNode);
 
-                // Find orthogonal neighbors using your existing method.
                 List<Node> orthogonalNeighbors = PathManager.Instance.FindOrthogonalNeighbors(currentNode, allowedNodes);
 
                 foreach (Node neighborNode in orthogonalNeighbors)
