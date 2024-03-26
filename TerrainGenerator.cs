@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -83,7 +81,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public bool ConnectTerrain { get; set; } = true;
 
     /// <summary>
-    /// The current seed used to generate terrain with
+    /// The current seed used to generate terrain with, Dont forget to run InitializeSeed() after setting this
     /// </summary>
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
 
@@ -114,6 +112,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (BattleSaveSystem.Instance.IsLoading || BattleSaveSystem.Instance.IsLoadingTutorial)
         {
             return;
+        }
+
+        if (CheatMenu.Instance.IsLoadingSeed)
+        {
+            CheatMenu.Instance.LoadSeed();
         }
 
         InitializeSeed();
@@ -456,7 +459,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 // This increment check prevents the editor from crashing :)
                 // FIX: maxRemovedBeforeRegenerate should not be too low.
                 // regenerated terrain too many times.
-                throw new Exception("YOU FUCKING IDIOT");
+                throw new Exception("YOU FUCKING IDIOT"); // maybe change this error since i think errors appear in the player.log file lol
             }
         }
         // Performance drop noticeable only in the Terrain debug UI while using the sliders.
