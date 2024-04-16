@@ -1,9 +1,5 @@
-using DG.Tweening;
-using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -14,6 +10,9 @@ public class TileObjectManager : Singleton<TileObjectManager>
     [SerializeField] private GameObject tileBonusPrefab;
     [SerializeField] private BasePickup basePickupPrefab;
 
+    /// <summary>
+    /// List of all tilebonusses on the map
+    /// </summary>
     public Dictionary<Vector2Int, TileBonus> TileBonuses { get; set; } = new Dictionary<Vector2Int, TileBonus>();
 
 
@@ -167,12 +166,11 @@ public class TileObjectManager : Singleton<TileObjectManager>
             {
                 checkNodes.Add(BasePickups[i].GridPosition.GetNode());
             }
-
-            // Base buff pickup spawn on spawner ramp
-            // Bug not reproducible maybe fixed?
-            // If not fixed call GetExcludedPickupNodes() as paramter for GetRandomMultiAccessibleNode
-
-            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(checkNodes, allowedNodes, blockedNodes, 5, 10).GridPosition;
+            // Use filter creates earlier and GetExludedPickupNodes() to correctly get a position for the pickups
+            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(
+                checkNodes, allowedNodes, blockedNodes,
+                minDistance:5, maxDistance:10,
+                excludedNodes:GetExcludedPickupNodes()).GridPosition;
 
             BasePickup basePickup = Instantiate(BasePickupPrefab, transform);
             basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
@@ -197,5 +195,20 @@ public class TileObjectManager : Singleton<TileObjectManager>
             excludedNodes.Add(LevelManager.Instance.SupplyStations[i].Node);
         }
         return excludedNodes;
+    }
+
+    /// <summary>
+    /// Destroys a BasePickup
+    /// Called when a SupplyStation or Spawner is created
+    /// </summary>
+    /// <param name="position"></param>
+    public void RemoveBasePickup(Vector2Int position)
+    {
+        BasePickup basePickup = BasePickups.Find(x => x.GridPosition == position);
+        if (basePickup != null)
+        {
+            BasePickups.Remove(basePickup);
+            Destroy(basePickup.gameObject);
+        }
     }
 }
