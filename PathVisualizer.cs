@@ -76,26 +76,26 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         List<Node> targetPath = new List<Node>(WaveManager.Instance.EnemyPathTargetNodes);
 
         // Add hovered tile to blocked nodes
-        if (MouseManager.Instance.CurrentTile != null)
+        if (MouseManager.Instance.HoveredTile != null)
         {
-            if (baseMovementPreview && PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
+            if (baseMovementPreview && PathManager.Instance.MovementList.Contains(MouseManager.Instance.HoveredTile?.TileNode))
             {
                 // Move base preview
-                targetPath[targetPath.Count-1] = MouseManager.Instance.CurrentTile.GridPosition.GetNode();
+                targetPath[targetPath.Count-1] = MouseManager.Instance.HoveredTile.GridPosition.GetNode();
             } 
             else if (!baseMovementPreview)
             {
                 if (!towerMovementPreview)
                 {
                     // block preview node on tower placement
-                    EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+                    EnemyFilteredNodes.Remove(MouseManager.Instance.HoveredTile.GridPosition);
                 }
-                else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.CurrentTile?.TileNode))
+                else if (PathManager.Instance.MovementList.Contains(MouseManager.Instance.HoveredTile?.TileNode))
                 {
                     // unblock original position.
                     EnemyFilteredNodes.TryAdd(MouseManager.Instance.SelectedTile.GridPosition, MouseManager.Instance.SelectedTile.TileNode);
                     // block preview node if inside movement range
-                    EnemyFilteredNodes.Remove(MouseManager.Instance.CurrentTile.GridPosition);
+                    EnemyFilteredNodes.Remove(MouseManager.Instance.HoveredTile.GridPosition);
                 }
             }
         }
@@ -125,9 +125,9 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         if (PreviewEnabled &&
             GameManager.Instance.State != GameState.Lose &&
             !sellPreivew &&
-            MouseManager.Instance.CurrentTile != OldHoveredTile)
+            MouseManager.Instance.HoveredTile != OldHoveredTile)
         {
-            OldHoveredTile = MouseManager.Instance.CurrentTile;
+            OldHoveredTile = MouseManager.Instance.HoveredTile;
             UpdatePreviewPath();
         }
     }
