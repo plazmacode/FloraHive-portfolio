@@ -102,7 +102,6 @@ public class TileObjectManager : Singleton<TileObjectManager>
         for (int i = 0; i < amount; i++)
         {
             TileBonus tileBonus = Instantiate(TileBonusPrefab, transform).GetComponent<TileBonus>();
-
             Vector2Int position = positions[TerrainGenerator.Instance.TerrainRandom.Next(positions.Count)];
             tileBonus.GridPosition = position;
 
