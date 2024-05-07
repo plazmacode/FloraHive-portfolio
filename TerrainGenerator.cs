@@ -180,6 +180,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.8f, terrainSprites.GrassTiles);
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(0.13f, 0.2f, terrainSprites.SandTiles);
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.2f, terrainSprites.StoneTiles);
+
+
+        // Snow Biome
+        TerrainTypes.Add("Snow Biome", new TerrainType());
+        TerrainTypes["Snow Biome"].MaxRemovedBeforeRegenerate = 0.7f;
+        TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["SnowForestObject"] = new TerrainNoiseSettings(0.29f, 0.5f, terrainSprites.SnowTiles);
+        TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["SnowMountainObject"] = new TerrainNoiseSettings(0.57f, 0.8f, terrainSprites.SnowTiles);
+        TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(0.0f, 0.0f, terrainSprites.SandTiles);
+        TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.0f, 0.0f, terrainSprites.StoneTiles);
     }
 
     public void GenerateRandomSeed()
@@ -234,7 +243,13 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
         {
             GenerateDefaultTerrainType();
+            return;
+        } else if(terrainType == "Snow Biome")
+        {
+            GenerateSnowBiome();
+            return;
         }
+        Debug.Log("Unknown terrain type: " +  terrainType);
     }
 
     public void GenerateOffsets()
@@ -308,7 +323,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         // GROUND TILES
         WalkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
+
         PlaceDefaultGroundTile("grass");
+
         GenerateGround("sand");
         //GenerateGround("dirt");
         GenerateGround("stone");
@@ -322,6 +339,37 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         GenerateTileObjectGround("ForestObject", forestObjectTile);
         GenerateTileObjectGround("MountainObject", mountainTile);
+
+        ConnectInaccessibleAreas();
+        // OBJECT TILES
+        GenerateObjectTiles();
+
+        // TILE BONUSES
+        GenerateTileBonuses();
+    }
+
+
+    /// <summary>
+    /// Generates the default terrain type.
+    /// </summary>
+    private void GenerateSnowBiome()
+    {
+        // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
+
+        // GROUND TILES
+        WalkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
+
+        PlaceDefaultGroundTile("snow");
+
+        // OBSTACLES
+        TileValue snowForestObjectTile = new TileValue();
+        snowForestObjectTile.HasObstacle = true;
+
+        TileValue snowMountainTile = new TileValue();
+        snowMountainTile.HasObstacle = true;
+
+        GenerateTileObjectGround("SnowForestObject", snowForestObjectTile);
+        GenerateTileObjectGround("SnowMountainObject", snowMountainTile);
 
         ConnectInaccessibleAreas();
         // OBJECT TILES
@@ -347,11 +395,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <param name="groundTileName"></param>
     public void PlaceDefaultGroundTile(string groundTileName)
     {
+        Tile groundTile = TerrainSprites.GetTile(groundTileName);
         foreach (Vector2Int position in WalkableTerrain)
         {
             // Get a random grass tile from list of grass tiles in groundTiles scriptableObject
-            Tile grassTile = TerrainSprites.GrassTiles[TerrainRandom.Next(0, TerrainSprites.GrassTiles.Count)];
-            TileManager.Instance.Tilemap.SetTile((Vector3Int)position, grassTile);
+            TileManager.Instance.Tilemap.SetTile((Vector3Int)position, groundTile);
             openGrassTiles.Add(position);
         }
     }
