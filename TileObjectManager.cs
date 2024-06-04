@@ -23,9 +23,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     private List<BasePickup> basePickups = new List<BasePickup>();
 
     /// <summary>
-    /// Might be obsolete as pickups only give mutations now.
-    /// Pickups that have been collected and will be used to Calculate the current Pickup bonuses <br></br>
-    /// See <see cref="GetPickupDamage"/>
+    /// Used for undoing collected pickups
     /// </summary>
     public List<BasePickup> CollectedBasePickups { get; set; } = new List<BasePickup>();
 
@@ -53,22 +51,6 @@ public class TileObjectManager : Singleton<TileObjectManager>
         allowedPickupNode.Tile.HasTower = false;
 
         allowedNodesFilterPickup.Add(allowedPickupNode);
-    }
-
-    /// <summary>
-    /// Returns the Bonus Damage percentage multiplier from base pickups
-    /// </summary>
-    /// <returns></returns>
-    public float GetPickupDamage()
-    {
-        float bonusDamage = 1;
-
-        for (int i = 0; i < CollectedBasePickups.Count; i++)
-        {
-            bonusDamage += CollectedBasePickups[i].CurrentBonusDamage;
-        }
-
-        return bonusDamage;
     }
 
     /// <summary>
@@ -124,28 +106,6 @@ public class TileObjectManager : Singleton<TileObjectManager>
         {
             SpawnPickup();
         }
-    }
-
-    /// <summary>
-    /// Returns a string from PickupTypes List
-    /// </summary>
-    /// <returns></returns>
-    public BasePickupType GetPickupType()
-    {
-        // Reset new random order list of types
-        if (PickupTypes.Count == 0)
-        {
-            PickupTypes.Add(BasePickupType.GlobalDamageBonus);
-            PickupTypes.Add(BasePickupType.Mutation);
-            PickupTypes.Shuffle();
-        }
-
-
-        // return random type from list and remove it
-        int random = UnityEngine.Random.Range(0, PickupTypes.Count);
-        BasePickupType pickupType = PickupTypes[random];
-        PickupTypes.RemoveAt(random);
-        return pickupType;
     }
 
     public void SpawnPickup()
