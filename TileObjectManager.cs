@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -110,32 +111,69 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     public void SpawnPickup()
     {
-        if (BasePickups.Count < maxPickups)
+        if (BasePickups.Count >= maxPickups)
         {
-            // Update allowed nodes pickups can be spawned on
-            allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilterPickup);
-
-            blockedNodes = Pathfinding.Instance.GetBlockedNodes(allowedNodes);
-
-            // Add player base and basePickups to checkNode list so the pickup is spawned in an acccesible location which is a distance away form other pickups.
-            List<Node> checkNodes = new List<Node>();
-            checkNodes.Add(WaveManager.Instance.EnemyPathTargetNodes.Last());
-
-            for (int i = 0; i < BasePickups.Count; i++)
-            {
-                checkNodes.Add(BasePickups[i].GridPosition.GetNode());
-            }
-            // Use filter creates earlier and GetExludedPickupNodes() to correctly get a position for the pickups
-            Vector2Int pos = Pathfinding.Instance.GetRandomMultiAccessibleNode(
-                checkNodes, allowedNodes, blockedNodes,
-                minDistance:5, maxDistance:10,
-                excludedNodes:GetExcludedPickupNodes()).GridPosition;
-
-            BasePickup basePickup = Instantiate(BasePickupPrefab, transform);
-            basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
-            basePickup.GridPosition = pos;
-            BasePickups.Add(basePickup);
+            return;
         }
+
+        Dictionary<Vector2Int, Node> randomAvailableSector = GetRandomSectorNodes();
+
+        // Update allowed nodes pickups can be spawned on
+        allowedNodes = Pathfinding.Instance.FilterNodes(randomAvailableSector, allowedNodesFilterPickup);
+
+        // Use filter created earlier and GetExludedPickupNodes() to correctly get a position for the pickups
+        Vector2Int pos = Pathfinding.Instance.GetRandomNode(allowedNodes).GridPosition;
+
+        BasePickup basePickup = Instantiate(BasePickupPrefab, transform);
+        basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
+        basePickup.GridPosition = pos;
+        BasePickups.Add(basePickup);
+    }
+
+    /// <summary>
+    /// Takes all nodes and splits in 4 sectors, then select a random sector which doesn't already have a pickup
+    /// </summary>
+    /// <returns>List of Nodes in an available sector</returns>
+    private Dictionary<Vector2Int, Node> GetRandomSectorNodes()
+    {
+        // Define 4 sectors to split level in 4 almost equal sizes
+        List<Node> sector1 = Pathfinding.Instance.AllNodes.Values.Where(x => x.GridPosition.x <= -1 && x.GridPosition.y <= -1).ToList();
+        List<Node> sector2 = Pathfinding.Instance.AllNodes.Values.Where(x => x.GridPosition.x <= -1 && x.GridPosition.y >= 0).ToList();
+        List<Node> sector3 = Pathfinding.Instance.AllNodes.Values.Where(x => x.GridPosition.x >= 0 && x.GridPosition.y <= -1).ToList();
+        List<Node> sector4 = Pathfinding.Instance.AllNodes.Values.Where(x => x.GridPosition.x >= 0 && x.GridPosition.y >= 0).ToList();
+
+        List<Node>[] sectors = new List<Node>[] {sector1, sector2, sector3, sector4 };
+        List<List<Node>> availableSectors = new List<List<Node>>();
+        foreach (List<Node> sector in sectors)
+        {
+            bool available = true;
+            foreach (BasePickup basePickup in BasePickups)
+            {
+                if (sector.Any(x => x.GridPosition == basePickup.GridPosition))
+                {
+                    available = false;
+                }
+            }
+            if (available)
+            {
+                availableSectors.Add(sector);
+            }
+        }
+
+        // return random available sector
+        List<Node> resultNodes = availableSectors[UnityEngine.Random.Range(0, availableSectors.Count)];
+        Dictionary<Vector2Int, Node> result = new Dictionary<Vector2Int, Node>();
+        foreach (Node node in resultNodes)
+        {
+            result.Add(node.GridPosition, node);
+        }
+
+        if (result == null || result.Count == 0)
+        {
+            Debug.LogWarning("No availble nodes found");
+        }
+
+        return result;
     }
 
     private List<Node> GetExcludedPickupNodes()
