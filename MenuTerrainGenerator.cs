@@ -239,7 +239,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
             // NEW SEED
             int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             TerrainRandom = new System.Random(currentSeed);
-            Debug.Log(currentSeed);
+            //Debug.Log(currentSeed);
             GenerateOffsets();
 
         }
