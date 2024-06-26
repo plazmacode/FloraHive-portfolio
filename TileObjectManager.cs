@@ -109,11 +109,11 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
-    public void SpawnPickup()
+    public BasePickup SpawnPickup(bool forceSpawn = false)
     {
-        if (BasePickups.Count >= maxPickups)
+        if (BasePickups.Count >= maxPickups && !forceSpawn)
         {
-            return;
+            return null;
         }
 
         Dictionary<Vector2Int, Node> randomAvailableSector = GetRandomSectorNodes();
@@ -128,6 +128,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
         basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
         basePickup.GridPosition = pos;
         BasePickups.Add(basePickup);
+
+        return basePickup;
     }
 
     /// <summary>
