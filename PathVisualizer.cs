@@ -58,7 +58,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         lineRenderers.Clear();
     }
     
-    private void Update()
+    private void FixedUpdate()
     {
         UpdateVisualizers();
         CheckUpdatePreviewPath();
