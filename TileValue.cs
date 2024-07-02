@@ -29,6 +29,8 @@ public class TileValue
 
     private float tileSize = 0.32f;
 
+    private TileEffectHandler tileEffects;
+
     public TileBonus TileBonus {
         get
         {
@@ -38,7 +40,18 @@ public class TileValue
         }
     }
 
-    
+    public TileEffectHandler TileEffects
+    {
+        get
+        {
+            if (tileEffects == null)
+            {
+                tileEffects = new TileEffectHandler(this);
+            }
+            return tileEffects;
+        }
+        private set { tileEffects = value; }
+    }
 
 
     public bool IsPermanentObstacle { get; set; } = false;
