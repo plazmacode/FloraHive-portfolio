@@ -29,7 +29,7 @@ public class TileValue
 
     private float tileSize = 0.32f;
 
-    private TileEffectHandler tileEffects;
+    private TileEffectHandler tileEffectHandler;
 
     public TileBonus TileBonus {
         get
@@ -40,17 +40,17 @@ public class TileValue
         }
     }
 
-    public TileEffectHandler TileEffects
+    public TileEffectHandler TileEffectHandler
     {
         get
         {
-            if (tileEffects == null)
+            if (tileEffectHandler == null)
             {
-                tileEffects = new TileEffectHandler(this);
+                tileEffectHandler = new TileEffectHandler(this);
             }
-            return tileEffects;
+            return tileEffectHandler;
         }
-        private set { tileEffects = value; }
+        private set { tileEffectHandler = value; }
     }
 
 

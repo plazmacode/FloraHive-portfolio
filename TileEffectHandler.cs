@@ -7,6 +7,9 @@ public class TileEffectHandler
     private List<TileEffect> tileEffects = new List<TileEffect>();
     private TileValue tile;
 
+    private float damage;
+    private float slow;
+
     public TileEffectHandler(TileValue tile)
     {
         EventManager.Instance.WaveCompleteEvent += WaveComplete;
@@ -15,8 +18,27 @@ public class TileEffectHandler
 
     public void AddTileEffect()
     {
-        new TileEffect(0, 0, 1);
-        TileManager.Instance.ColorTile(tile.GridPosition, Color.yellow);
+        new TileEffect(10, 0, 1);
+        TileManager.Instance.ColorTile(tile.GridPosition, Color.red);
+        UpdateTileEffect();
+    }
+
+    private void UpdateTileEffect()
+    {
+        damage = 0;
+        slow = 0;
+        foreach (TileEffect tileEffect in tileEffects)
+        {
+            if(tileEffect.damage > damage)
+            {
+                damage = tileEffect.damage;
+            }
+
+            if (tileEffect.slow > slow)
+            {
+                slow = tileEffect.slow;
+            }
+        }
     }
 
     private void WaveComplete()
@@ -31,6 +53,8 @@ public class TileEffectHandler
             }
         }
         tileEffects = remainingTileEffects;
+        UpdateTileEffect();
+        // If no more tile effects remain, remove tile effect visuals
         if(tileEffects.Count == 0)
         {
             Disable();
