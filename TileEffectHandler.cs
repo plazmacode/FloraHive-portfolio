@@ -10,6 +10,9 @@ public class TileEffectHandler
     private float damage;
     private float slow;
 
+    public float Damage { get => damage; set => damage = value; }
+    public float Slow { get => slow; set => slow = value; }
+
     public TileEffectHandler(TileValue tile)
     {
         EventManager.Instance.WaveCompleteEvent += WaveComplete;
@@ -18,7 +21,7 @@ public class TileEffectHandler
 
     public void AddTileEffect()
     {
-        new TileEffect(10, 0, 1);
+        tileEffects.Add(new TileEffect(50, 0.2f, 1));
         TileManager.Instance.ColorTile(tile.GridPosition, Color.red);
         UpdateTileEffect();
     }
