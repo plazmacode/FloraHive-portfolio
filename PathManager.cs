@@ -306,23 +306,29 @@ public class PathManager : Singleton<PathManager>
     /// </summary>
     /// <param name="startNode"></param>
     /// <param name="range"></param>
-    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default)
+    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default, Tower tower = null)
     {
-        if (color == default)
+        Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
+        if (tower != null && MutationSystem.Instance.MutationGenerator.TowerTags[tower.TowerName].Contains("Alternate Movement"))
         {
-            color = Color.blue;
+            MovementList = ResourceSystem.Instance.CustomMovements[tower.TowerName].GetMovementList(startNode, range);
         }
-        Node filter = new Node(true);
-        filter.Tile.IsPermanentObstacle = false;
-        filter.Tile.HasObstacle = false;
-        MovementList.Add(startNode);
-
-        List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }).Values.ToList();
-
-        for (int i = 0; i < range; i++)
+        else
         {
-            MovementList = FindOrthogonalNeighbors(MovementList);
+            if (color == default)
+            {
+                color = Color.blue;
+            }
+            MovementList.Add(startNode);
+
+            List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }).Values.ToList();
+
+            for (int i = 0; i < range; i++)
+            {
+                MovementList = FindOrthogonalNeighbors(MovementList, allowedNodes);
+            }
         }
+
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
         TileManager.Instance.ColorTiles(MovementList, color);
         TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList);

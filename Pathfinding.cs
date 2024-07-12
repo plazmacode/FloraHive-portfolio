@@ -22,7 +22,7 @@ public class Pathfinding : Singleton<Pathfinding>
     /// <param name="unfilteredNodes">Dictionary of Nodes, Vector2Int keys</param>
     /// <param name="allowedNodesList">List of Nodes, just one Node is enough</param>
     /// <returns>A filtered Dictionary of Nodes, Vector2Int keys</returns>
-    public Dictionary<Vector2Int, Node> FilterNodes(Dictionary<Vector2Int, Node> unfilteredNodes, List<Node> allowedNodesList, bool allowTower = false)
+    public Dictionary<Vector2Int, Node> FilterNodes(Dictionary<Vector2Int, Node> unfilteredNodes, List<Node> allowedNodesList, bool allowTower = false, bool ignoreObstacles = false)
     {
         Dictionary<Vector2Int, Node> filteredNodes = new Dictionary<Vector2Int, Node>();
 
@@ -37,10 +37,17 @@ public class Pathfinding : Singleton<Pathfinding>
             {
                 TileValue allowedTile = allowedNodesList[i].Tile; // Cache the TileValue for better performance
 
+                bool matchObstacle = false;
+
+                if (allowedTile.HasObstacle != nodeTile.HasObstacle || ignoreObstacles)
+                {
+                    matchObstacle = true;
+                }
+
                 // Compare the cached values
                 if (allowedTile.IsPermanentObstacle != nodeTile.IsPermanentObstacle ||
-                    allowedTile.HasObstacle != nodeTile.HasObstacle ||
-                        allowedTile.HasTower != nodeTile.HasTower)
+                    allowedTile.HasTower != nodeTile.HasTower ||
+                    matchObstacle)
                 {
                     // if towers allowed then it can be an obstacle but still allow passage if tower is true
                     if (allowTower && nodeTile.HasTower)
@@ -50,6 +57,7 @@ public class Pathfinding : Singleton<Pathfinding>
                     }
                     continue;
                 }
+
                 filteredNodes.Add(node.GridPosition, node);
             }
         }
