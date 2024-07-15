@@ -38,9 +38,6 @@ public class TileValue
         }
     }
 
-    
-
-
     public bool IsPermanentObstacle { get; set; } = false;
     public bool HasObstacle { get; set; } = false;
     public bool HasTower { get; set; } = false;
