@@ -306,12 +306,12 @@ public class PathManager : Singleton<PathManager>
     /// </summary>
     /// <param name="startNode"></param>
     /// <param name="range"></param>
-    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default, Tower tower = null)
+    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default, TileValue tileValue = null)
     {
         Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
-        if (tower != null && MutationSystem.Instance.MutationGenerator.TowerTags[tower.TowerName].Contains("Alternate Movement"))
+        if (tileValue != null && MutationSystem.Instance.MutationGenerator.TowerTags[tileValue.Tower.TowerName].Contains("Alternate Movement"))
         {
-            MovementList = ResourceSystem.Instance.CustomMovements[tower.TowerName].GetMovementList(startNode, range);
+            MovementList = ResourceSystem.Instance.CustomMovements[tileValue.Tower.TowerName].GetMovementList(startNode, range);
         }
         else
         {
