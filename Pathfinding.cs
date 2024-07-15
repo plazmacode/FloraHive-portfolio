@@ -118,6 +118,27 @@ public class Pathfinding : Singleton<Pathfinding>
     }
 
     /// <summary>
+    /// Inverts the filtered nodes list to find blocked nodes using a List of Nodes
+    /// </summary>
+    public Dictionary<Vector2Int, Node> GetBlockedNodes(List<Node> filteredNodes)
+    {
+        Dictionary<Vector2Int, Node> blockedNodes = new Dictionary<Vector2Int, Node>();
+
+        // CHECK NODES
+        foreach (Node node in AllNodes.Values)
+        {
+            // Find nodes that are not in the filtered nodes list
+            if (!filteredNodes.Any(x => x.GridPosition == node.GridPosition))
+            {
+                // Add THIS node to blocked list
+                blockedNodes.Add(node.GridPosition, node);
+            }
+        }
+
+        return blockedNodes;
+    }
+
+    /// <summary>
     /// Gets path between a list of continuous path nodes
     /// </summary>
     /// <param name="pathNodes">List of Nodes, minimum of 2 <br></br> First Node is Start, Last Node is Goal</param>

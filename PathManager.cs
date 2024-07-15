@@ -13,11 +13,6 @@ public class PathManager : Singleton<PathManager>
 
     List<Node> movementList = new List<Node>();
 
-    /// <summary>
-    /// Use to create tower allowed list
-    /// </summary>
-    public Node AllowedTowerNode { get; set; } = new Node(true) { Tile = new TileValue() { IsPermanentObstacle = false, HasObstacle = false } };
-
     public List<Node> MovementList { get => movementList; set => movementList = value; }
 
 
@@ -308,10 +303,19 @@ public class PathManager : Singleton<PathManager>
     /// <param name="range"></param>
     public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default, TileValue tileValue = null)
     {
-        Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
-        if (tileValue != null && MutationSystem.Instance.MutationGenerator.TowerTags[tileValue.Tower.TowerName].Contains("Alternate Movement"))
+
+
+        ICustomMovement customMovement = null;
+        if (tileValue != null && tileValue.Tower != null)
         {
-            MovementList = ResourceSystem.Instance.CustomMovements[tileValue.Tower.TowerName].GetMovementList(startNode, range);
+            ResourceSystem.Instance.CustomMovements.TryGetValue(tileValue.Tower.TowerName, out customMovement);
+        }
+
+        Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
+
+        if (customMovement != null)
+        {
+            MovementList = customMovement.GetMovementList(startNode, range);
         }
         else
         {
@@ -331,7 +335,7 @@ public class PathManager : Singleton<PathManager>
 
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
         TileManager.Instance.ColorTiles(MovementList, color);
-        TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList);
+        TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList, customMovement);
     }
 
     /// <summary>
