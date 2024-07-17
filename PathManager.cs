@@ -312,6 +312,10 @@ public class PathManager : Singleton<PathManager>
         }
 
         Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
+        if (color == default)
+        {
+            color = Color.blue;
+        }
 
         if (customMovement != null)
         {
@@ -319,10 +323,6 @@ public class PathManager : Singleton<PathManager>
         }
         else
         {
-            if (color == default)
-            {
-                color = Color.blue;
-            }
             MovementList.Add(startNode);
 
             List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }).Values.ToList();
@@ -332,9 +332,8 @@ public class PathManager : Singleton<PathManager>
                 MovementList = FindOrthogonalNeighbors(MovementList, allowedNodes);
             }
         }
-
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
-        TileManager.Instance.ColorTiles(MovementList, color);
+        TileManager.Instance.ColorTiles(MovementList, color, 0.5f);
         TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList, customMovement);
     }
 
@@ -343,7 +342,7 @@ public class PathManager : Singleton<PathManager>
     /// </summary>
     public void ClearHighlightMovement()
     {
-        TileManager.Instance.ColorTiles(MovementList, Color.white);
+        TileManager.Instance.ColorTiles(MovementList, Color.white, 0.0f);
         MovementList.Clear();
     }
 
