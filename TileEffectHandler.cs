@@ -66,6 +66,6 @@ public class TileEffectHandler
 
     private void Disable()
     {
-        TileManager.Instance.ColorTile(tile.GridPosition, Color.white);
+        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(0,0,0,0));
     }
 }

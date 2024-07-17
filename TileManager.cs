@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -8,8 +9,9 @@ using UnityEngine.Tilemaps;
 /// </summary>
 public class TileManager : Singleton<TileManager>
 {
-    [SerializeField]
-    private Tilemap tilemap;
+    [SerializeField] private Tilemap tilemap;
+    [SerializeField] private Tilemap highlightTilemap;
+    [SerializeField] private float highlightAlpha = 0.2f;
 
     Dictionary<Vector2Int, TileValue> tileValues = new Dictionary<Vector2Int, TileValue>();
 
@@ -81,6 +83,15 @@ public class TileManager : Singleton<TileManager>
     public void ResetTilemap()
     {
         Tilemap.ClearAllTiles();
+
+        for (int x = TileLimits[0].x; x <= TileLimits[1].x; x++)
+        {
+            for (int y = TileLimits[0].y; y >= TileLimits[1].y; y--)
+            {
+                ColorTile(new Vector2Int(x, y), new Color(0,0,0,0));
+            }
+        }
+        
         TileValues.Clear();
         Pathfinding.Instance.AllNodes.Clear();
         InitializeTileMap();
@@ -99,6 +110,8 @@ public class TileManager : Singleton<TileManager>
         {
             for (int y = TileLimits[0].y; y >= TileLimits[1].y; y--)
             {
+                ColorTile(new Vector2Int(x, y), new Color(0, 0, 0, 0));
+
                 Vector2Int currentTilePosition = new Vector2Int(x, y);
 
                 TileValue newTile = new TileValue(currentTilePosition);
@@ -128,15 +141,27 @@ public class TileManager : Singleton<TileManager>
     /// <param name="color"></param>
     public void ColorTile(Vector2Int position, Color color)
     {
-        Tilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
-        Tilemap.SetColor((Vector3Int)position, color);
+        highlightTilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
+        highlightTilemap.SetColor((Vector3Int)position, new Color(color.r, color.g, color.b, highlightAlpha));
     }
 
-    public void ColorTiles(List<Node> nodeList, Color color)
+    /// <summary>
+    /// Better performance as new Color() is not called to set alpha <br></br>
+    /// Used for coloring tiles. Make sure to send color with a custom alpha. Use other method to just use the highlightAlpha value of 0.2f instead.
+    /// </summary>
+    /// <param name="position"></param>
+    /// <param name="color"></param>
+    public void ColorTileCustomAlpha(Vector2Int position, Color color)
+    {
+        highlightTilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
+        highlightTilemap.SetColor((Vector3Int)position, color);
+    }
+
+    public void ColorTiles(List<Node> nodeList, Color color, float alpha)
     {
         foreach (Node node in nodeList)
         {
-            ColorTile(node.GridPosition, color);
+            ColorTileCustomAlpha(node.GridPosition, new Color(color.r, color.g, color.b, alpha));
         }
     }
 

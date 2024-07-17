@@ -300,7 +300,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
         // OBJECT TILES
         await GenerateObjectTiles(cancellationTokenSource.Token);
-        TileManager.Instance?.ColorTiles(Pathfinding.Instance.AllNodes.Values.ToList(), Color.white);
+        TileManager.Instance?.ColorTiles(Pathfinding.Instance.AllNodes.Values.ToList(), Color.white, 0.0f);
         if (cancellationTokenSource.IsCancellationRequested)
         {
             // Cleanup or handle cancellation as needed
