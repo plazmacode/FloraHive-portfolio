@@ -202,7 +202,7 @@ public class PathManager : Singleton<PathManager>
     }
 
     /// <summary>
-    /// Filtered version WIP, idk if filter implementation works
+    /// Filtered version
     /// </summary>
     /// <param name="node"></param>
     /// <returns></returns>
