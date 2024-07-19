@@ -22,7 +22,7 @@ public class TileEffectHandler
     public void AddTileEffect()
     {
         tileEffects.Add(new TileEffect(50, 0.2f, 1));
-        TileManager.Instance.ColorTile(tile.GridPosition, Color.red);
+        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
         UpdateTileEffect();
     }
 
@@ -66,6 +66,6 @@ public class TileEffectHandler
 
     private void Disable()
     {
-        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(0,0,0,0));
+        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 1, 1, 1), terrain:true);
     }
 }

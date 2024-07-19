@@ -132,10 +132,18 @@ public class TileManager : Singleton<TileManager>
     /// </summary>
     /// <param name="position"></param>
     /// <param name="color"></param>
-    public void ColorTile(Vector2Int position, Color color)
+    public void ColorTile(Vector2Int position, Color color, bool terrain = false)
     {
-        highlightTilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
-        highlightTilemap.SetColor((Vector3Int)position, new Color(color.r, color.g, color.b, HighlightAlpha));
+        if (terrain)
+        {
+            Tilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
+            Tilemap.SetColor((Vector3Int)position, new Color(color.r, color.g, color.b, HighlightAlpha));
+        }
+        else
+        {
+            highlightTilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
+            highlightTilemap.SetColor((Vector3Int)position, new Color(color.r, color.g, color.b, HighlightAlpha));
+        }
     }
 
     /// <summary>
@@ -144,17 +152,25 @@ public class TileManager : Singleton<TileManager>
     /// </summary>
     /// <param name="position"></param>
     /// <param name="color"></param>
-    public void ColorTileCustomAlpha(Vector2Int position, Color color)
+    public void ColorTileCustomAlpha(Vector2Int position, Color color, bool terrain = false)
     {
-        highlightTilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
-        highlightTilemap.SetColor((Vector3Int)position, color);
+        if (terrain)
+        {
+            Tilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
+            Tilemap.SetColor((Vector3Int)position, color);
+        }
+        else
+        {
+            highlightTilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
+            highlightTilemap.SetColor((Vector3Int)position, color);
+        }
     }
 
-    public void ColorTiles(List<Node> nodeList, Color color, float alpha)
+    public void ColorTiles(List<Node> nodeList, Color color, float alpha, bool terrain = false)
     {
         foreach (Node node in nodeList)
         {
-            ColorTileCustomAlpha(node.GridPosition, new Color(color.r, color.g, color.b, alpha));
+            ColorTileCustomAlpha(node.GridPosition, new Color(color.r, color.g, color.b, alpha), terrain);
         }
     }
 
