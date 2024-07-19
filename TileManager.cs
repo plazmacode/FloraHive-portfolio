@@ -11,7 +11,7 @@ public class TileManager : Singleton<TileManager>
 {
     [SerializeField] private Tilemap tilemap;
     [SerializeField] private Tilemap highlightTilemap;
-    [SerializeField] private float highlightAlpha = 0.2f;
+    [SerializeField] private float highlightAlpha = 0.5f;
 
     Dictionary<Vector2Int, TileValue> tileValues = new Dictionary<Vector2Int, TileValue>();
 
@@ -21,6 +21,7 @@ public class TileManager : Singleton<TileManager>
 
     public Tilemap Tilemap { get => tilemap; set => tilemap = value; }
     public Dictionary<Vector2Int, TileValue> TileValues { get => tileValues; set => tileValues = value; }
+    public float HighlightAlpha { get => highlightAlpha; set => highlightAlpha = value; }
 
     void Awake()
     {
@@ -83,15 +84,7 @@ public class TileManager : Singleton<TileManager>
     public void ResetTilemap()
     {
         Tilemap.ClearAllTiles();
-
-        for (int x = TileLimits[0].x; x <= TileLimits[1].x; x++)
-        {
-            for (int y = TileLimits[0].y; y >= TileLimits[1].y; y--)
-            {
-                ColorTile(new Vector2Int(x, y), new Color(0,0,0,0));
-            }
-        }
-        
+                
         TileValues.Clear();
         Pathfinding.Instance.AllNodes.Clear();
         InitializeTileMap();
@@ -110,7 +103,7 @@ public class TileManager : Singleton<TileManager>
         {
             for (int y = TileLimits[0].y; y >= TileLimits[1].y; y--)
             {
-                ColorTile(new Vector2Int(x, y), new Color(0, 0, 0, 0));
+                //ColorTile(new Vector2Int(x, y), new Color(0, 0, 0, 0));
 
                 Vector2Int currentTilePosition = new Vector2Int(x, y);
 
@@ -142,7 +135,7 @@ public class TileManager : Singleton<TileManager>
     public void ColorTile(Vector2Int position, Color color)
     {
         highlightTilemap.SetTileFlags((Vector3Int)position, TileFlags.None);
-        highlightTilemap.SetColor((Vector3Int)position, new Color(color.r, color.g, color.b, highlightAlpha));
+        highlightTilemap.SetColor((Vector3Int)position, new Color(color.r, color.g, color.b, HighlightAlpha));
     }
 
     /// <summary>
