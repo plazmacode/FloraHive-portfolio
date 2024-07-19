@@ -174,6 +174,14 @@ public class TileManager : Singleton<TileManager>
         }
     }
 
+    public void ColorTiles(List<Node> nodeList, Color color, bool terrain = false)
+    {
+        foreach (Node node in nodeList)
+        {
+            ColorTileCustomAlpha(node.GridPosition, color, terrain);
+        }
+    }
+
     /// <summary>
     /// Check if tile is inside limits of play area.
     /// </summary>
