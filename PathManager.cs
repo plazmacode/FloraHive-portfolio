@@ -314,7 +314,7 @@ public class PathManager : Singleton<PathManager>
         Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
         if (color == default)
         {
-            color = Color.blue;
+            color = new Color(0, 0, 1, 0.8f);
         }
 
         if (customMovement != null)
@@ -333,7 +333,7 @@ public class PathManager : Singleton<PathManager>
             }
         }
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
-        TileManager.Instance.ColorTiles(MovementList, color, TileManager.Instance.HighlightAlpha);
+        TileManager.Instance.ColorTiles(MovementList, color);
         TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList, customMovement);
     }
 
