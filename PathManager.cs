@@ -325,7 +325,7 @@ public class PathManager : Singleton<PathManager>
         {
             MovementList.Add(startNode);
 
-            List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }).Values.ToList();
+            List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }, allowTower: true).Values.ToList();
 
             for (int i = 0; i < range; i++)
             {
