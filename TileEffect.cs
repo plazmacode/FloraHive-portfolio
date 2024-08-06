@@ -7,13 +7,11 @@ public class TileEffect
     public float damage;
     public float slow;
     public int duration;
-    public Tower parent;
 
-    public TileEffect(float damage, float slow, int duration, Tower parent)
+    public TileEffect(float damage, float slow, int duration)
     {
         this.damage = damage;
         this.slow = slow;
         this.duration = duration;
-        this.parent = parent;
     }
 }
