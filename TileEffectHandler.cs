@@ -19,9 +19,9 @@ public class TileEffectHandler
         this.tile = tile;
     }
 
-    public void AddTileEffect(Tower parent)
+    public void AddTileEffect(TowerScriptableObject towerSO)
     {
-        tileEffects.Add(new TileEffect(50, 0.2f, 1, parent));
+        tileEffects.Add(new TileEffect(towerSO.TileEffectDamage, towerSO.TileEffectSlow, towerSO.TileEffectDuration));
         TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
         UpdateTileEffect();
     }
