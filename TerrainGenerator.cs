@@ -235,6 +235,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // Collections must be cleared to run the terrain generator again during runtime.
         WalkableTerrain.Clear();
         TileObjectTerrainPositions.Clear();
+
+        TileObjectTerrainPositions.TryAdd("ForestObject", new List<Vector2Int>());
+        TileObjectTerrainPositions.TryAdd("MountainObject", new List<Vector2Int>());
+        TileObjectTerrainPositions.TryAdd("SnowMountainObject", new List<Vector2Int>());
+        TileObjectTerrainPositions.TryAdd("SnowForestObject", new List<Vector2Int>());
+
         allTileObjectTerrain.Clear();
         openGrassTiles.Clear();
         TileObjectTerrain.Clear();
@@ -689,7 +695,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                         openGrassTiles.Remove(TileObjectTerrainPositions[tileObjectString][i]);
                         TileObjectTerrain.Add(TileObjectTerrainPositions[tileObjectString][i], tileObject);
-
                     }
                 }
             }
