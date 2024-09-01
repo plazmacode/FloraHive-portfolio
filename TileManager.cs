@@ -152,6 +152,7 @@ public class TileManager : Singleton<TileManager>
     /// </summary>
     /// <param name="position"></param>
     /// <param name="color"></param>
+    /// <param name="terrain">True to highlight terrain, use for tileeffects. false to highlight movement tilemap</param>
     public void ColorTileCustomAlpha(Vector2Int position, Color color, bool terrain = false)
     {
         if (terrain)

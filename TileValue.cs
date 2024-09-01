@@ -50,7 +50,7 @@ public class TileValue
             }
             return tileEffectHandler;
         }
-        private set { tileEffectHandler = value; }
+        set { tileEffectHandler = value; }
     }
 
 

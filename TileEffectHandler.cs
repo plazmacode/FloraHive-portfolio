@@ -1,10 +1,12 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEditor.U2D.Aseprite;
 using UnityEngine;
 
 public class TileEffectHandler
 {
-    private List<TileEffect> tileEffects = new List<TileEffect>();
     private TileValue tile;
 
     private float damage;
@@ -12,6 +14,7 @@ public class TileEffectHandler
 
     public float Damage { get => damage; set => damage = value; }
     public float Slow { get => slow; set => slow = value; }
+    public List<TileEffect> TileEffects { get; set; } = new List<TileEffect>();
 
     public TileEffectHandler(TileValue tile)
     {
@@ -21,16 +24,42 @@ public class TileEffectHandler
 
     public void AddTileEffect(TowerScriptableObject towerSO)
     {
-        tileEffects.Add(new TileEffect(towerSO.TileEffectDamage, towerSO.TileEffectSlow, towerSO.TileEffectDuration));
+        TileEffects.Add(new TileEffect(towerSO.TileEffectDamage, towerSO.TileEffectSlow, towerSO.TileEffectDuration));
         TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
         UpdateTileEffect();
     }
 
-    private void UpdateTileEffect()
+    public void AddTileEffect(float damage, float slow, int duration, int waveCreatedOn, bool isPlayerTile = false)
+    {
+        TileEffects.Add(new TileEffect(damage, slow, duration) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn });
+        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
+        UpdateTileEffect();
+    }
+
+    public void UndoPlayerMoveEffect()
+    {
+        TileEffect moveEffect = TileEffects.FirstOrDefault(x => x.WaveCreatedOn == WaveManager.Instance.CurrentWave && x.PlayerTile);
+        if (moveEffect != null)
+        {
+            TileEffects.Remove(moveEffect);
+            UpdateTileEffect();
+
+            if (TileEffects.Count == 0)
+            {
+                Disable();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Updates actual damage and slow values used by TileEffectComponent used on Enemies 
+    /// </summary>
+    public void UpdateTileEffect()
     {
         damage = 0;
         slow = 0;
-        foreach (TileEffect tileEffect in tileEffects)
+        Visualize();
+        foreach (TileEffect tileEffect in TileEffects)
         {
             if(tileEffect.damage > damage)
             {
@@ -47,7 +76,7 @@ public class TileEffectHandler
     private void WaveComplete()
     {
         List<TileEffect> remainingTileEffects = new List<TileEffect>();
-        foreach (TileEffect tileEffect in tileEffects)
+        foreach (TileEffect tileEffect in TileEffects)
         {
             tileEffect.duration--;
             if (tileEffect.duration > 0)
@@ -55,10 +84,10 @@ public class TileEffectHandler
                 remainingTileEffects.Add(tileEffect);
             }
         }
-        tileEffects = remainingTileEffects;
+        TileEffects = remainingTileEffects;
         UpdateTileEffect();
         // If no more tile effects remain, remove tile effect visuals
-        if(tileEffects.Count == 0)
+        if(TileEffects.Count == 0)
         {
             Disable();
         }
@@ -67,5 +96,16 @@ public class TileEffectHandler
     private void Disable()
     {
         TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 1, 1, 1), terrain:true);
+    }
+
+    /// <summary>
+    /// To be used when we create an advanced polished visualization for tile effects. For now just used when loading tileffects
+    /// </summary>
+    public void Visualize()
+    {
+        if (TileEffects.Count > 0)
+        {
+            TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
+        }
     }
 }
