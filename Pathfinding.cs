@@ -441,7 +441,7 @@ public class Pathfinding : Singleton<Pathfinding>
             }
         }
         
-        //Debug.Log("Cannot get unblocked position"); //Uncomment this for debugging.
+        //Debug.LogWarning("Cannot get unblocked position"); //Uncomment this for debugging.
         
         return null;
     }
@@ -522,7 +522,7 @@ public class Pathfinding : Singleton<Pathfinding>
             }
         }
 
-        //Debug.Log("Cannot get unblocked position"); //Uncomment this for debugging.
+        //Debug.LogWarning("Cannot get unblocked position"); //Uncomment this for debugging.
 
         if (accessibleButWrongDistancePaths.Count == 0)
         {
@@ -593,23 +593,3 @@ public class Pathfinding : Singleton<Pathfinding>
         }
     }
 }
-
-
-
-//// Watch this fucking shit:
-
-//// This gives us a reversed copy
-//Stack<Node> pathStackCopy = new Stack<Node>(pathStack);
-//Debug.Log(pathStack.Peek().GridPosition);
-//Debug.Log(pathStackCopy.Peek().GridPosition);
-
-//// This shit doesn't work, and still gives us a reversed copy
-//Stack<Node> pathStackCopy = new Stack<Node>(pathStack);
-//pathStackCopy.Reverse();
-//Debug.Log(pathStack.Peek().GridPosition);
-//Debug.Log(pathStackCopy.Peek().GridPosition);
-
-//// BUT THIS SHIT WORKS, GIVING US A COPY WITH THE SAME FUCKING ORDER
-//Stack<Node> pathStackCopy = new Stack<Node>(pathStack.Reverse());
-//Debug.Log(pathStack.Peek().GridPosition);
-//Debug.Log(pathStackCopy.Peek().GridPosition);
