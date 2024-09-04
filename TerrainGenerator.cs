@@ -211,7 +211,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         else
         {
             terrainType = "Sparse Forest";
-            Debug.Log("terrainType not found: " + newTerrainType);
+            Debug.LogWarning("terrainType not found: " + newTerrainType);
         }
     }
 
@@ -255,7 +255,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             GenerateSnowBiome();
             return;
         }
-        Debug.Log("Unknown terrain type: " +  terrainType);
+        Debug.LogWarning("Unknown terrain type: " +  terrainType);
     }
 
     public void GenerateOffsets()
