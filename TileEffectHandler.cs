@@ -5,7 +5,7 @@ using UnityEngine;
 public class TileEffectHandler
 {
     private List<TileEffect> tileEffects = new List<TileEffect>();
-    private TileValue tile;
+    private readonly TileValue tile;
 
     private float damage;
     private float slow;
