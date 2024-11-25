@@ -41,6 +41,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     [SerializeField] private bool includeBorderTerrain = true;
 
+    [SerializeField] private Color fogColor;
+
     [SerializeField]
     private GameObject terrainUI;
 
@@ -61,7 +63,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Used to store all tile object positions in one collection for easy check to prevent double placement
     /// </summary>
-    private HashSet<Vector2Int> allTileObjectTerrain = new HashSet<Vector2Int>();
+    private HashSet<Vector2Int> playAreaTileObjectPositions = new HashSet<Vector2Int>();
 
     /// <summary>
     /// Used to store positions of TileObjects grouped by the name of the TileObject.
@@ -90,6 +92,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
 
     /// <summary>
+    /// The current type of terrain used to get terrain settings from <see cref="TerrainTypes"/>
+    /// </summary
+    public string TerrainType { get; set; }
+
+    /// <summary>
     /// Stores values used in terrain generation. Used in <see cref="TerrainDebugUI"/>
     /// </summary>
     public Dictionary<string, TerrainType> TerrainTypes { get; set; } = new Dictionary<string, TerrainType>();
@@ -105,11 +112,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public Dictionary<string, List<Vector2Int>> TileObjectTerrainPositions { get => tileObjectTerrain; set => tileObjectTerrain = value; }
     public Dictionary<Vector2Int, TileObject> TileObjectTerrain { get; set; } = new Dictionary<Vector2Int, TileObject>();
     public List<TileObject> TileObjectsPrefab { get => tileObjects; set => tileObjects = value; }
-
-    /// <summary>
-    /// The current type of terrain used to get terrain settings from <see cref="TerrainTypes"/>
-    /// </summary>
-    private string terrainType;
 
     private void Awake()
     {
@@ -170,7 +172,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     {
         if (TerrainTypes.Count == 0)
         {
-            TerrainTypes.Add("Sparse Forest", new TerrainType());
+            TerrainTypes.TryAdd("Sparse Forest", new TerrainType());
             TerrainTypes["Sparse Forest"].MaxRemovedBeforeRegenerate = 0.5f;
             TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.34f, 0.6f, terrainSprites.GrassTiles);
             TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.34f, 0.66f, terrainSprites.GrassTiles);
@@ -179,7 +181,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
 
         // Dense Forest
-        TerrainTypes.Add("Dense Forest", new TerrainType());
+        TerrainTypes.TryAdd("Dense Forest", new TerrainType());
         TerrainTypes["Dense Forest"].MaxRemovedBeforeRegenerate = 0.7f;
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.29f, 0.5f, terrainSprites.GrassTiles);
         TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.8f, terrainSprites.GrassTiles);
@@ -188,7 +190,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
 
         // Snow Biome
-        TerrainTypes.Add("Snow Biome", new TerrainType());
+        TerrainTypes.TryAdd("Snow Biome", new TerrainType());
         TerrainTypes["Snow Biome"].MaxRemovedBeforeRegenerate = 0.7f;
         TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["SnowForestObject"] = new TerrainNoiseSettings(0.29f, 0.5f, terrainSprites.SnowTiles);
         TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["SnowMountainObject"] = new TerrainNoiseSettings(0.57f, 0.8f, terrainSprites.SnowTiles);
@@ -211,11 +213,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         string newTerrainType = RunManager.Instance.CurrentBattleData.Terrain;
         if (TerrainTypes.ContainsKey(newTerrainType))
         {
-            terrainType = newTerrainType;
+            TerrainType = newTerrainType;
         }
         else
         {
-            terrainType = "Sparse Forest";
+            TerrainType = "Sparse Forest";
             Debug.LogWarning("terrainType not found: " + newTerrainType);
         }
     }
@@ -227,12 +229,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     {
         SetTerrainType();
 
-        MaxRemovedBeforeRegenerate = TerrainTypes[terrainType].MaxRemovedBeforeRegenerate;
+        MaxRemovedBeforeRegenerate = TerrainTypes[TerrainType].MaxRemovedBeforeRegenerate;
 
         // Whether to keep the random offset or not.
         // Code must be here as we need to set random offset once.
         // But it is currently only useful for testing the terrain generator with the debug UI or DebugTerrainGen scene
-        if (!KeepRandomOffset || TerrainTypes[terrainType].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
+        if (!KeepRandomOffset || TerrainTypes[TerrainType].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
         {
             GenerateOffsets();
         }
@@ -246,7 +248,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileObjectTerrainPositions.TryAdd("SnowMountainObject", new List<Vector2Int>());
         TileObjectTerrainPositions.TryAdd("SnowForestObject", new List<Vector2Int>());
 
-        allTileObjectTerrain.Clear();
+        playAreaTileObjectPositions.Clear();
         openGrassTiles.Clear();
         TileObjectTerrain.Clear();
 
@@ -255,22 +257,22 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         HashSet<Vector2Int> allowed = new HashSet<Vector2Int>(WalkableTerrain);
 
         // No terrain type made yet so we just call the "default" one
-        if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
+        if (TerrainType == "Sparse Forest" || TerrainType == "Dense Forest")
         {
             GenerateDefaultTerrainType(WalkableTerrain, allowed);
         }
-        else if(terrainType == "Snow Biome")
+        else if(TerrainType == "Snow Biome")
         {
             GenerateSnowBiome(WalkableTerrain, allowed);
         } else
         {
-            Debug.LogWarning("Unknown terrain type: " + terrainType);
+            Debug.LogWarning("Unknown terrain type: " + TerrainType);
         }
 
         GenerateTileBonuses(allowed);
     }
 
-    private void GenerateBorderTerrain()
+    public void GenerateBorderTerrain()
     {
         if (!includeBorderTerrain)
         {
@@ -297,14 +299,17 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         HashSet<Vector2Int> allowed = new HashSet<Vector2Int>(BorderTerrain);
 
 
-        if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
+        if (TerrainType == "Sparse Forest" || TerrainType == "Dense Forest")
         {
             GenerateDefaultTerrainType(BorderTerrain, allowed, borderGeneration: true);
 
         }
-        else if (terrainType == "Snow Biome")
+        else if (TerrainType == "Snow Biome")
         {
             GenerateSnowBiome(BorderTerrain, allowed, borderGeneration: true);
+        } else
+        {
+            Debug.LogWarning("Unknown terrain type: " + TerrainType);
         }
 
         UpdateBorderFog();
@@ -329,10 +334,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
                 // Map the distance to an alpha value (0 to 1)
                 float alpha = Mathf.InverseLerp(0, outerMax - innerMax, distanceFromInnerSquare);
+                alpha += 0.2f;
 
-
-                TileManager.Instance.FogTilemap.SetColor(position, new Color(0.43f, 0.69f, 0.24f, alpha)); // camera background color
-                //TileManager.Instance.FogTilemap.SetColor(position, new Color(0.15f, 0.15f, 0.15f, alpha));
+                TileManager.Instance.FogTilemap.SetColor(position, new Color(fogColor.r, fogColor.g, fogColor.b, alpha)); // camera background color
             }
         }
     }
@@ -340,11 +344,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public void GenerateOffsets()
     {
         // Each part of the terrain must have a different offset, otherwise they would overlap eachother
-        if (terrainType == null)
+        if (TerrainType == null)
         {
-            terrainType = RunManager.Instance.CurrentBattleData.Terrain;
+            TerrainType = RunManager.Instance.CurrentBattleData.Terrain;
         }
-        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes[terrainType].TerrainNoiseSettingsDictionary.Values)
+        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes[TerrainType].TerrainNoiseSettingsDictionary.Values)
         {
             terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
         }
@@ -482,7 +486,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // But patches could be used to change TerrainValues
 
         // Get the terrain data from the dictioanry for the given terrainPatchName
-        TerrainNoiseSettings terrainNoiseSettings = TerrainTypes[terrainType].TerrainNoiseSettingsDictionary[terrainSettingName];
+        TerrainNoiseSettings terrainNoiseSettings = TerrainTypes[TerrainType].TerrainNoiseSettingsDictionary[terrainSettingName];
 
         //Places patches of specified terrain tiles
         foreach (Vector2Int position in terrainPositions)
@@ -620,7 +624,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
 
             // If more than maxRemovedBeforeRegenerate % then regenerate seed
-            float blockedAmount = ((float)inaccessiblePositions.Count + allTileObjectTerrain.Count) / Pathfinding.Instance.AllNodes.Count;
+            float blockedAmount = ((float)inaccessiblePositions.Count + playAreaTileObjectPositions.Count) / Pathfinding.Instance.AllNodes.Count;
             if (regenerateOnBadSeed && (blockedAmount >= MaxRemovedBeforeRegenerate))
             {
                 Debug.Log("Seed Blocked. Generating new Seed. BLOCKED: " + blockedAmount + ", OBSTACLE THRESHOLD: " + MaxRemovedBeforeRegenerate);
@@ -651,6 +655,21 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
     }
 
+    public void RemoveTileObject(Vector2Int position)
+    {
+        if (!TileObjectTerrain.ContainsKey(position))
+        {
+            return;
+        }
+
+        Destroy(TileObjectTerrain[position].gameObject);
+        TileObjectTerrain.Remove(position);
+        foreach (KeyValuePair<string, List<Vector2Int>> tileObjectPosition in TileObjectTerrainPositions)
+        {
+            tileObjectPosition.Value.Remove(position);
+        }
+    }
+
     /// <summary>
     /// Changes TileValues to match obstacle settings and adds positions to tileObjectTerrain[obstacleName] and allTileObjectTerrain
     /// </summary>
@@ -672,14 +691,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
                 Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
 
-                if (allTileObjectTerrain.Contains(currentGridPosition))
+                if (TileObjectTerrainPositions.Values.Any(x => x.Contains(currentGridPosition)))
                 {
                     // Refactor: in the future we might want double placements in some cases
                     // Skip this tile because it is already occupied by another Tile Object
                     continue;
                 }
 
-                TerrainNoiseSettings TileObjectSetting = TerrainTypes[terrainType].TerrainNoiseSettingsDictionary[obstacleName];
+                TerrainNoiseSettings TileObjectSetting = TerrainTypes[TerrainType].TerrainNoiseSettingsDictionary[obstacleName];
 
 
                 float perlinValue = Mathf.PerlinNoise(
@@ -698,7 +717,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     {
                         tile.IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
                         tile.HasObstacle = obstacleSettings.HasObstacle;
-                        allTileObjectTerrain.Add(currentGridPosition);
+                        playAreaTileObjectPositions.Add(currentGridPosition);
                     }
 
  
@@ -761,11 +780,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                         // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
                         tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(currentPosition);
 
-                        tileObject.GetComponent<SpriteRenderer>().sortingOrder = -currentPosition.y - TileManager.Instance.TileLimits[1].y + 1;
+                        tileObject.GetComponent<SpriteRenderer>().sortingOrder = -currentPosition.y - allowed.Min(y => y.y) + 1;
                         
                         openGrassTiles.Remove(currentPosition);
                         TileObjectTerrain.TryAdd(currentPosition, tileObject);
-
                     }
                 }
             }
