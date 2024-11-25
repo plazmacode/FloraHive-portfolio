@@ -276,9 +276,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         BorderTerrain.Clear();
 
         // Generate the positions in the bordering terrain outside the play area.
-        for (int x = -12; x < 12; x++)
+        for (int x = -11; x < 12; x++)
         {
-            for (int y = -12; y < 12; y++)
+            for (int y = -11; y < 12; y++)
             {
                 BorderTerrain.Add(new Vector2Int(x, y));
             }

@@ -23,6 +23,7 @@ public class TileManager : Singleton<TileManager>
     public Tilemap Tilemap { get => tilemap; set => tilemap = value; }
     public Dictionary<Vector2Int, TileValue> TileValues { get => tileValues; set => tileValues = value; }
     public float HighlightAlpha { get => highlightAlpha; set => highlightAlpha = value; }
+    public Tilemap FogTilemap { get => fogTilemap; set => fogTilemap = value; }
 
     void Awake()
     {
