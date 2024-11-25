@@ -11,6 +11,7 @@ public class TileManager : Singleton<TileManager>
 {
     [SerializeField] private Tilemap tilemap;
     [SerializeField] private Tilemap highlightTilemap;
+    [SerializeField] private Tilemap fogTilemap;
     [SerializeField] private float highlightAlpha = 0.5f;
 
     Dictionary<Vector2Int, TileValue> tileValues = new Dictionary<Vector2Int, TileValue>();

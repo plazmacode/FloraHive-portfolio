@@ -38,6 +38,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     [SerializeField] private bool keepRandomOffset = true;
 
+    [SerializeField] private bool includeBorderTerrain = true;
+
     [SerializeField]
     private GameObject terrainUI;
 
@@ -53,6 +55,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// WalkableTerrain list, used to remove blocked terrain with <see cref="ConnectInaccessibleAreas"/>
     /// </summary>
     public HashSet<Vector2Int> WalkableTerrain { get; set; } = new HashSet<Vector2Int>();
+    public HashSet<Vector2Int> BorderTerrain { get; set; } = new HashSet<Vector2Int>();
 
     /// <summary>
     /// Used to store all tile object positions in one collection for easy check to prevent double placement
@@ -101,7 +104,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public Dictionary<string, List<Vector2Int>> TileObjectTerrainPositions { get => tileObjectTerrain; set => tileObjectTerrain = value; }
     public Dictionary<Vector2Int, TileObject> TileObjectTerrain { get; set; } = new Dictionary<Vector2Int, TileObject>();
     public List<TileObject> TileObjectsPrefab { get => tileObjects; set => tileObjects = value; }
-    
+
     /// <summary>
     /// The current type of terrain used to get terrain settings from <see cref="TerrainTypes"/>
     /// </summary>
@@ -136,8 +139,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             BattleSaveSystem.Instance.LoadTutorial(BattleSaveSystem.Instance.TutorialData);
             return;
         }
-
         GenerateTerrain();
+
+        GenerateBorderTerrain();
         DebugTerrainGenerator();
     }
 
@@ -245,18 +249,62 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         openGrassTiles.Clear();
         TileObjectTerrain.Clear();
 
+        // GROUND TILES
+        WalkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
+        HashSet<Vector2Int> allowed = new HashSet<Vector2Int>(WalkableTerrain);
+
         // No terrain type made yet so we just call the "default" one
         if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
         {
-            GenerateDefaultTerrainType();
+            GenerateDefaultTerrainType(WalkableTerrain, allowed);
             return;
         } else if(terrainType == "Snow Biome")
         {
-            GenerateSnowBiome();
+            GenerateSnowBiome(WalkableTerrain, allowed);
             return;
         }
         Debug.LogWarning("Unknown terrain type: " +  terrainType);
     }
+
+    private void GenerateBorderTerrain()
+    {
+        if (!includeBorderTerrain)
+        {
+            return;
+        }
+
+        BorderTerrain.Clear();
+
+        // Generate the positions in the bordering terrain outside the play area.
+        for (int x = -12; x < 12; x++)
+        {
+            for (int y = -12; y < 12; y++)
+            {
+                BorderTerrain.Add(new Vector2Int(x, y));
+            }
+        }
+
+        // remove the center positions that are inside the play area from the border.
+        foreach (Vector2Int position in WalkableTerrain)
+        {
+            BorderTerrain.Remove(position);
+        }
+
+        HashSet<Vector2Int> allowed = new HashSet<Vector2Int>(BorderTerrain);
+
+
+        if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
+        {
+            GenerateDefaultTerrainType(BorderTerrain, allowed, borderGeneration: true);
+            return;
+        }
+        else if (terrainType == "Snow Biome")
+        {
+            GenerateSnowBiome(BorderTerrain, allowed, borderGeneration: true);
+            return;
+        }
+    }
+
 
     public void GenerateOffsets()
     {
@@ -288,7 +336,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Uses Minimum Spanning Tree to connect inaccessible areas.
     /// </summary>
-    public void ConnectInaccessibleAreas()
+    public void ConnectInaccessibleAreas(HashSet<Vector2Int> terrainPositions, bool connectInaccsessibleOverride = true)
     {
         // TODO: Test performance
 
@@ -297,14 +345,16 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         //       With mulch trees it would be fun to have some boxed in areas that can be opened by the player.
 
         // TODO: Find a away to have more than one connection for more interconnected areas
-        if (ConnectTerrain)
+        if (ConnectTerrain && connectInaccsessibleOverride)
         {
-            List<Vector2Int> walkablePositions = new List<Vector2Int>(WalkableTerrain);
+            List<Vector2Int> walkablePositions = new List<Vector2Int>(terrainPositions);
             Dictionary<Vector2Int, Node> allowedNodes = new Dictionary<Vector2Int, Node>();
 
-            for (int i = 0; i < WalkableTerrain.Count; i++)
+            for (int i = 0; i < terrainPositions.Count; i++)
             {
-                allowedNodes.Add(walkablePositions[i], walkablePositions[i].GetNode());
+                Node node = walkablePositions[i].GetNode();
+                allowedNodes.Add(walkablePositions[i], node);
+
             }
 
             //Dictionary<int,List<Node>> nodeAreas = PathManager.Instance.FindNodesAreas(allowedNodes);
@@ -312,7 +362,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             
             for (int i = 0; i < connectingNodes.Count; i++)
             {
-                WalkableTerrain.Add(connectingNodes[i].GridPosition);
+                terrainPositions.Add(connectingNodes[i].GridPosition);
                 connectingNodes[i].Tile.HasObstacle = false;
                 connectingNodes[i].Tile.IsPermanentObstacle = false;
             }
@@ -323,18 +373,13 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <summary>
     /// Generates the default terrain type.
     /// </summary>
-    private void GenerateDefaultTerrainType()
+    private void GenerateDefaultTerrainType(HashSet<Vector2Int> terrainPositions, HashSet<Vector2Int> allowed = null, bool borderGeneration = false)
     {
-        // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
+        PlaceDefaultGroundTile("grass", terrainPositions);
 
-        // GROUND TILES
-        WalkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
-
-        PlaceDefaultGroundTile("grass");
-
-        GenerateGround("sand");
+        GenerateGround("sand", terrainPositions);
         //GenerateGround("dirt");
-        GenerateGround("stone");
+        GenerateGround("stone", terrainPositions);
 
         // OBSTACLES
         TileValue forestObjectTile = new TileValue();
@@ -343,12 +388,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileValue mountainTile = new TileValue();
         mountainTile.HasObstacle = true;
 
-        GenerateTileObjectGround("ForestObject", forestObjectTile);
-        GenerateTileObjectGround("MountainObject", mountainTile);
+        GenerateTileObjectGround("ForestObject", forestObjectTile, terrainPositions);
+        GenerateTileObjectGround("MountainObject", mountainTile, terrainPositions);
 
-        ConnectInaccessibleAreas();
+        ConnectInaccessibleAreas(terrainPositions, !borderGeneration);
         // OBJECT TILES
-        GenerateObjectTiles();
+        GenerateObjectTiles(allowed, terrainPositions);
 
         // TILE BONUSES
         GenerateTileBonuses();
@@ -356,16 +401,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
 
     /// <summary>
-    /// Generates the default terrain type.
+    /// Generates the snowy terrain type.
     /// </summary>
-    private void GenerateSnowBiome()
+    private void GenerateSnowBiome(HashSet<Vector2Int> terrainPositions, HashSet<Vector2Int> allowed = null, bool borderGeneration = false)
     {
-        // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
-
-        // GROUND TILES
-        WalkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
-
-        PlaceDefaultGroundTile("snow");
+        PlaceDefaultGroundTile("snow", terrainPositions);
 
         // OBSTACLES
         TileValue snowForestObjectTile = new TileValue();
@@ -374,12 +414,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileValue snowMountainTile = new TileValue();
         snowMountainTile.HasObstacle = true;
 
-        GenerateTileObjectGround("SnowForestObject", snowForestObjectTile);
-        GenerateTileObjectGround("SnowMountainObject", snowMountainTile);
+        GenerateTileObjectGround("SnowForestObject", snowForestObjectTile, terrainPositions);
+        GenerateTileObjectGround("SnowMountainObject", snowMountainTile, terrainPositions);
 
-        ConnectInaccessibleAreas();
+        ConnectInaccessibleAreas(terrainPositions, !borderGeneration);
         // OBJECT TILES
-        GenerateObjectTiles();
+        GenerateObjectTiles(allowed, terrainPositions);
 
         // TILE BONUSES
         GenerateTileBonuses();
@@ -399,10 +439,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Used to fill entire map with the default terrain type, such as grass
     /// </summary>
     /// <param name="groundTileName"></param>
-    public void PlaceDefaultGroundTile(string groundTileName)
+    public void PlaceDefaultGroundTile(string groundTileName, HashSet<Vector2Int> terrainPositions)
     {
         Tile groundTile = TerrainSprites.GetTile(groundTileName);
-        foreach (Vector2Int position in WalkableTerrain)
+        foreach (Vector2Int position in terrainPositions)
         {
             // Get a random grass tile from list of grass tiles in groundTiles scriptableObject
             TileManager.Instance.Tilemap.SetTile((Vector3Int)position, groundTile);
@@ -425,7 +465,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="TerrainTypes"/> to generate patches of tiles
     /// </summary>
     /// <param name="terrainSettingName">The key used in <see cref="TerrainTypes"/> <br></br> It also has to match the name of the tile asset</param>
-    public void GenerateGround(string terrainSettingName)
+    public void GenerateGround(string terrainSettingName, HashSet<Vector2Int> terrainPositions)
     {
         // For phase one the only important part is making the terrain a little more visually interesting.
         // But patches could be used to change TerrainValues
@@ -434,7 +474,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TerrainNoiseSettings terrainNoiseSettings = TerrainTypes[terrainType].TerrainNoiseSettingsDictionary[terrainSettingName];
 
         //Places patches of specified terrain tiles
-        foreach (Vector2Int position in WalkableTerrain)
+        foreach (Vector2Int position in terrainPositions)
         {
             // Generate Perlin Noise
             float perlinValue = Mathf.PerlinNoise(
@@ -586,7 +626,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 TileValue forestObjectTile = new TileValue();
                 forestObjectTile.HasObstacle = true;
 
-                GenerateObjectTiles("ForestObject", inaccessiblePositions);
+
+
+                HashSet<Vector2Int> allowed = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys);
+
+                GenerateObjectTiles(allowed, tileObjectName:"ForestObject", positions:inaccessiblePositions);
                 return false;
             }
         }
@@ -600,14 +644,19 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Changes TileValues to match obstacle settings and adds positions to tileObjectTerrain[obstacleName] and allTileObjectTerrain
     /// </summary>
     /// <param name="obstacleName"></param>
-    private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings)
+    private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings, HashSet<Vector2Int> terrainPositions)
     {
         // List to add positions of obstacles to.
         List<Vector2Int> obstacles = new List<Vector2Int>();
 
-        for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
+        int minX = terrainPositions.Min(x => x.x);
+        int maxX = terrainPositions.Max(x => x.x);
+        int minY = terrainPositions.Min(x => x.y);
+        int maxY = terrainPositions.Max(x => x.y);
+
+        for (int x = minX; x <= maxX; x++)
         {
-            for (int y = TileManager.Instance.TileLimits[0].y; y >= TileManager.Instance.TileLimits[1].y; y--)
+            for (int y = maxY; y >= minY; y--)
             {
                 Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
                 Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
@@ -632,10 +681,17 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                 if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.GroundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
                 {
                     // Update TileValue to match obstacle setting
-                    TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
-                    TileManager.Instance.TileValues[currentGridPosition].HasObstacle = obstacleSettings.HasObstacle;
-                    allTileObjectTerrain.Add(currentGridPosition);
-                    WalkableTerrain.Remove(currentGridPosition);
+                    TileManager.Instance.TileValues.TryGetValue(currentGridPosition, out TileValue tile);
+
+                    if (tile != null)
+                    {
+                        tile.IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
+                        tile.HasObstacle = obstacleSettings.HasObstacle;
+                        allTileObjectTerrain.Add(currentGridPosition);
+                    }
+
+ 
+                    terrainPositions.Remove(currentGridPosition);
                     obstacles.Add(currentGridPosition);
                 }
             }
@@ -644,7 +700,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (!TileObjectTerrainPositions.TryAdd(obstacleName, obstacles))
         {
             TileObjectTerrainPositions[obstacleName].AddRange(obstacles);
-
         }
 
         if (!TerrainNoiseNames.Contains(obstacleName))
@@ -659,13 +714,13 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// </summary>
     /// <param name="tileName"></param>
     /// <param name="tileObjectName"></param>
-    private void GenerateObjectTiles(string tileObjectName = null, List<Vector2Int> positions = null)
+    private void GenerateObjectTiles(HashSet<Vector2Int> allowed, HashSet<Vector2Int> terrainPositions = null, string tileObjectName = null, List<Vector2Int> positions = null)
     {
         if (tileObjectName != null)
         {
             for (int i = 0; i < positions.Count; i++)
             {
-                if (!WalkableTerrain.Contains(positions[i]))
+                if (!terrainPositions.Contains(positions[i]))
                 {
                     TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectName), transform);
 
@@ -680,21 +735,26 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
         } else
         {
-            foreach (string tileObjectString in TileObjectTerrainPositions.Keys)
+            foreach (KeyValuePair<string, List<Vector2Int>> tileObjectPair in TileObjectTerrainPositions)
             {
-                for (int i = 0; i < TileObjectTerrainPositions[tileObjectString].Count; i++)
+                // Makes this foreach only compare using the terrain positions send to this method.
+                for (int i = 0; i < TileObjectTerrainPositions[tileObjectPair.Key].Count; i++)
                 {
-                    if (!WalkableTerrain.Contains(TileObjectTerrainPositions[tileObjectString][i]))
+                    Vector2Int currentPosition = TileObjectTerrainPositions[tileObjectPair.Key][i];
+
+                    if (!terrainPositions.Contains(currentPosition) && // must not be in terrainPositions, which has the open terrain
+                        allowed.Contains(currentPosition)) // must be inside the allowed list, which limits to play area or border area.
                     {
-                        TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectString), transform);
+                        TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectPair.Key), transform);
 
                         // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
-                        tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(TileObjectTerrainPositions[tileObjectString][i]);
+                        tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(currentPosition);
 
-                        tileObject.GetComponent<SpriteRenderer>().sortingOrder = -TileObjectTerrainPositions[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
+                        tileObject.GetComponent<SpriteRenderer>().sortingOrder = -currentPosition.y - TileManager.Instance.TileLimits[1].y + 1;
+                        
+                        openGrassTiles.Remove(currentPosition);
+                        TileObjectTerrain.TryAdd(currentPosition, tileObject);
 
-                        openGrassTiles.Remove(TileObjectTerrainPositions[tileObjectString][i]);
-                        TileObjectTerrain.Add(TileObjectTerrainPositions[tileObjectString][i], tileObject);
                     }
                 }
             }
@@ -728,6 +788,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         LevelManager.Instance.PlayerBaseNode = null;
         // Generate new terrain
         GenerateTerrain();
+        GenerateBorderTerrain();
 
         WaveManager.Instance.GenerateFirstPath();
     }
