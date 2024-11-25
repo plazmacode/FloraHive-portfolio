@@ -249,6 +249,7 @@ public class PathManager : Singleton<PathManager>
             counter++;
             Node startNode = uncheckedNodes.Last();
             uncheckedNodes.Remove(startNode);
+
             List<Node> connected = Pathfinding.Instance.FindAllConnectedNodes(startNode, allowedNodes.Values.ToList());
             nodeAreas.Add(counter, connected);
             for (int i = 0; i < connected.Count; i++)

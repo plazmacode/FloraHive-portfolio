@@ -546,6 +546,8 @@ public class Pathfinding : Singleton<Pathfinding>
         {
             return AllNodes[position];
         }
+
+        //Debug.LogWarning($"node is null: {position}");
         return null;
     }
 
