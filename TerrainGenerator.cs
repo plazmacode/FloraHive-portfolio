@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEngine.UIElements;
 
 /// <summary>
 /// Handles Generating the terrain
@@ -257,13 +258,16 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
         {
             GenerateDefaultTerrainType(WalkableTerrain, allowed);
-            return;
-        } else if(terrainType == "Snow Biome")
+        }
+        else if(terrainType == "Snow Biome")
         {
             GenerateSnowBiome(WalkableTerrain, allowed);
-            return;
+        } else
+        {
+            Debug.LogWarning("Unknown terrain type: " + terrainType);
         }
-        Debug.LogWarning("Unknown terrain type: " +  terrainType);
+
+        GenerateTileBonuses(allowed);
     }
 
     private void GenerateBorderTerrain()
@@ -296,15 +300,42 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (terrainType == "Sparse Forest" || terrainType == "Dense Forest")
         {
             GenerateDefaultTerrainType(BorderTerrain, allowed, borderGeneration: true);
-            return;
+
         }
         else if (terrainType == "Snow Biome")
         {
             GenerateSnowBiome(BorderTerrain, allowed, borderGeneration: true);
-            return;
         }
+
+        UpdateBorderFog();
     }
 
+    private void UpdateBorderFog()
+    {
+        for (int x = -12; x < 13; x++)
+        {
+            for (int y = -12; y < 13; y++)
+            {
+                Vector3Int position = new Vector3Int(x, y);
+                TileManager.Instance.FogTilemap.SetTileFlags(position, TileFlags.None);
+
+                int innerMin = -7, innerMax = 7; // Inner square bounds
+                int outerMax = 11; // Outer bounds
+
+                // Calculate the "distance" from the nearest edge of the inner square
+                int dx = Mathf.Max(0, innerMin - x, x - innerMax); // Distance in X
+                int dy = Mathf.Max(0, innerMin - y, y - innerMax); // Distance in Y
+                int distanceFromInnerSquare = Mathf.Max(dx, dy);
+
+                // Map the distance to an alpha value (0 to 1)
+                float alpha = Mathf.InverseLerp(0, outerMax - innerMax, distanceFromInnerSquare);
+
+
+                TileManager.Instance.FogTilemap.SetColor(position, new Color(0.43f, 0.69f, 0.24f, alpha)); // camera background color
+                //TileManager.Instance.FogTilemap.SetColor(position, new Color(0.15f, 0.15f, 0.15f, alpha));
+            }
+        }
+    }
 
     public void GenerateOffsets()
     {
@@ -317,20 +348,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
         }
-    }
-
-    public void ClearCenter(int clearSize)
-    {
-        Dictionary<Vector2Int, Node> centerNodes = Pathfinding.Instance.GetCenterNodes(WaveManager.Instance.EnemyFilteredNodes, clearSize);
-        for (int i = 0; i < centerNodes.Count; i++)
-        {
-
-        }
-    }
-
-    public void RemoveObstacle()
-    {
-
     }
 
     /// <summary>
@@ -394,9 +411,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         ConnectInaccessibleAreas(terrainPositions, !borderGeneration);
         // OBJECT TILES
         GenerateObjectTiles(allowed, terrainPositions);
-
-        // TILE BONUSES
-        GenerateTileBonuses();
     }
 
 
@@ -420,19 +434,16 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         ConnectInaccessibleAreas(terrainPositions, !borderGeneration);
         // OBJECT TILES
         GenerateObjectTiles(allowed, terrainPositions);
-
-        // TILE BONUSES
-        GenerateTileBonuses();
     }
 
     /// <summary>
     /// Generates tile bonuses on open grass tiles. See <see cref="openGrassTiles"/>
     /// </summary>
-    private void GenerateTileBonuses()
+    private void GenerateTileBonuses(HashSet<Vector2Int> allowed)
     {
         TileObjectManager.Instance.transform.DestroyChildren();
         TileObjectManager.Instance.TileBonuses.Clear();
-        TileObjectManager.Instance.PlaceTileBonus(openGrassTiles, 5);
+        TileObjectManager.Instance.PlaceTileBonus(allowed, 5);
     }
 
     /// <summary>

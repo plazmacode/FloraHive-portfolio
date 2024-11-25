@@ -71,7 +71,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     /// </summary>
     /// <param name="availablePositions"></param>
     /// <param name="amount"></param>
-    public void PlaceTileBonus(List<Vector2Int> availablePositions, int amount = 1)
+    public void PlaceTileBonus(HashSet<Vector2Int> availablePositions, int amount = 1)
     {
         // Copy list so we dont remove from the original.
         List<Vector2Int> positions = new List<Vector2Int>(availablePositions);
