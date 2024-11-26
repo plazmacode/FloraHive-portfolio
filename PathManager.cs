@@ -315,7 +315,7 @@ public class PathManager : Singleton<PathManager>
         Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
         if (color == default)
         {
-            color = new Color(0, 0, 1, 0.8f);
+            color = new Color(0, 0, 1, 1f); // can move color
         }
 
         if (customMovement != null)
