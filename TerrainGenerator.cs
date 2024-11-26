@@ -291,7 +291,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
 
         // remove the center positions that are inside the play area from the border.
-        foreach (Vector2Int position in WalkableTerrain)
+
+        var playArea = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys);
+
+        foreach (Vector2Int position in playArea)
         {
             BorderTerrain.Remove(position);
         }
