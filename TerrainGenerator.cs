@@ -412,8 +412,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileValue mountainTile = new TileValue();
         mountainTile.HasObstacle = true;
 
-        GenerateTileObjectGround("ForestObject", forestObjectTile, terrainPositions);
-        GenerateTileObjectGround("MountainObject", mountainTile, terrainPositions);
+        GenerateTileObjectGround("ForestObject", forestObjectTile, terrainPositions, allowed);
+        GenerateTileObjectGround("MountainObject", mountainTile, terrainPositions, allowed);
 
         ConnectInaccessibleAreas(terrainPositions, !borderGeneration);
         // OBJECT TILES
@@ -435,8 +435,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileValue snowMountainTile = new TileValue();
         snowMountainTile.HasObstacle = true;
 
-        GenerateTileObjectGround("SnowForestObject", snowForestObjectTile, terrainPositions);
-        GenerateTileObjectGround("SnowMountainObject", snowMountainTile, terrainPositions);
+        GenerateTileObjectGround("SnowForestObject", snowForestObjectTile, terrainPositions, allowed);
+        GenerateTileObjectGround("SnowMountainObject", snowMountainTile, terrainPositions, allowed);
 
         ConnectInaccessibleAreas(terrainPositions, !borderGeneration);
         // OBJECT TILES
@@ -677,7 +677,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Changes TileValues to match obstacle settings and adds positions to tileObjectTerrain[obstacleName] and allTileObjectTerrain
     /// </summary>
     /// <param name="obstacleName"></param>
-    private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings, HashSet<Vector2Int> terrainPositions)
+    private void GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings, HashSet<Vector2Int> terrainPositions, HashSet<Vector2Int> allowed)
     {
         // List to add positions of obstacles to.
         List<Vector2Int> obstacles = new List<Vector2Int>();
@@ -693,6 +693,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
                 Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
+
+                if (!allowed.Contains(currentGridPosition))
+                {
+                    // SKip this position if it is not allowed to be changed by our allowed collection.
+                    continue;
+                }
 
                 if (TileObjectTerrainPositions.Values.Any(x => x.Contains(currentGridPosition)))
                 {
@@ -721,12 +727,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                         tile.IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
                         tile.HasObstacle = obstacleSettings.HasObstacle;
                         playAreaTileObjectPositions.Add(currentGridPosition);
+                        obstacles.Add(currentGridPosition);
+                        terrainPositions.Remove(currentGridPosition);
                     }
-
- 
-                    terrainPositions.Remove(currentGridPosition);
-                    obstacles.Add(currentGridPosition);
-                }
+                 }
             }
         }
 
