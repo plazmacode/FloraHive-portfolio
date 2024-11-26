@@ -14,6 +14,8 @@ public class TileManager : Singleton<TileManager>
     [SerializeField] private Tilemap fogTilemap;
     [SerializeField] private float highlightAlpha = 0.5f;
 
+    [SerializeField] private RuleTile highlightTile;
+
     Dictionary<Vector2Int, TileValue> tileValues = new Dictionary<Vector2Int, TileValue>();
 
     [SerializeField]
@@ -24,6 +26,8 @@ public class TileManager : Singleton<TileManager>
     public Dictionary<Vector2Int, TileValue> TileValues { get => tileValues; set => tileValues = value; }
     public float HighlightAlpha { get => highlightAlpha; set => highlightAlpha = value; }
     public Tilemap FogTilemap { get => fogTilemap; set => fogTilemap = value; }
+
+    private HashSet<Vector2Int> highlightedTiles = new HashSet<Vector2Int>();
 
     void Awake()
     {
@@ -174,6 +178,18 @@ public class TileManager : Singleton<TileManager>
         foreach (Node node in nodeList)
         {
             ColorTileCustomAlpha(node.GridPosition, new Color(color.r, color.g, color.b, alpha), terrain);
+        }
+    }
+
+    public void HighlightTiles(List<Node> nodeList, Color color)
+    {
+        highlightTilemap.ClearAllTiles();
+
+        foreach (Node node in nodeList)
+        {
+            highlightTilemap.SetTile((Vector3Int)node.GridPosition, highlightTile);
+            ColorTileCustomAlpha(node.GridPosition, color, false);
+            //highlightedTiles.Add(node.GridPosition);
         }
     }
 
