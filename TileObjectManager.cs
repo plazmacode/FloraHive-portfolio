@@ -66,6 +66,16 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
+    public void DestroyAllPickups()
+    {
+        foreach (BasePickup pickup in BasePickups)
+        {
+            Destroy(pickup);
+        }
+
+        BasePickups.Clear();
+    }
+
     /// <summary>
     /// Takes a list of open positions (should be grass tiles without any levelObjects on them) and an amount to place Tile Bonuses
     /// </summary>
@@ -115,7 +125,6 @@ public class TileObjectManager : Singleton<TileObjectManager>
         {
             return null;
         }
-
         Dictionary<Vector2Int, Node> randomAvailableSector = GetRandomSectorNodes();
 
         // Update allowed nodes pickups can be spawned on

@@ -161,6 +161,6 @@ public class TerrainDebugUI : MonoBehaviour
     private void RegenerateTerrain()
     {
         TerrainGenerator.Instance.TotalRegens = 0;
-        TerrainGenerator.Instance.RegenerateTerrain();
+        TerrainGenerator.Instance.TerrainUtility.RegenerateTerrain();
     }
 }

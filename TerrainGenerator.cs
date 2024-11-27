@@ -53,6 +53,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// Regeneration amounts on <see cref="RemoveInaccessibleAreas(bool, bool)"/>
     /// </summary>
     public int TotalRegens { get; set; } = 0;
+    public int MaxRegens { get; set; } = 10;
 
     /// <summary>
     /// WalkableTerrain list, used to remove blocked terrain with <see cref="ConnectInaccessibleAreas"/>
@@ -113,8 +114,14 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public Dictionary<Vector2Int, TileObject> TileObjectTerrain { get; set; } = new Dictionary<Vector2Int, TileObject>();
     public List<TileObject> TileObjectsPrefab { get => tileObjects; set => tileObjects = value; }
 
+    public bool FindCustomTerrain { get; set; } = false;
+    public TerrainUtility TerrainUtility { get; private set; }
+    public bool NoInstantiate { get; set; }
+
     private void Awake()
     {
+        TerrainUtility = new TerrainUtility(this);
+
         if (BattleSaveSystem.Instance.IsLoading || BattleSaveSystem.Instance.IsLoadingTutorial)
         {
             return;
@@ -131,6 +138,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     void Start()
     {
+        if (FindCustomTerrain)
+        {
+            TerrainUtility.FindCustomTerrainByCriteria();
+            //TerrainUtility.RegenerateTerrainByCriteriaSlow();
+            return;
+        }
         if (BattleSaveSystem.Instance.IsLoading)
         {
             BattleSaveSystem.Instance.LoadBattle(DataPersistenceSystem.Instance.GameData);
@@ -145,6 +158,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         GenerateTerrain();
 
         GenerateBorderTerrain();
+
         DebugTerrainGenerator();
     }
 
@@ -315,34 +329,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             Debug.LogWarning("Unknown terrain type: " + TerrainType);
         }
 
-        UpdateBorderFog();
+        TerrainUtility.UpdateBorderFog(fogColor);
     }
 
-    private void UpdateBorderFog()
-    {
-        for (int x = -12; x < 13; x++)
-        {
-            for (int y = -12; y < 13; y++)
-            {
-                Vector3Int position = new Vector3Int(x, y);
-                TileManager.Instance.FogTilemap.SetTileFlags(position, TileFlags.None);
-
-                int innerMin = -7, innerMax = 7; // Inner square bounds
-                int outerMax = 11; // Outer bounds
-
-                // Calculate the "distance" from the nearest edge of the inner square
-                int dx = Mathf.Max(0, innerMin - x, x - innerMax); // Distance in X
-                int dy = Mathf.Max(0, innerMin - y, y - innerMax); // Distance in Y
-                int distanceFromInnerSquare = Mathf.Max(dx, dy);
-
-                // Map the distance to an alpha value (0 to 1)
-                float alpha = Mathf.InverseLerp(0, outerMax - innerMax, distanceFromInnerSquare);
-                alpha += 0.2f;
-
-                TileManager.Instance.FogTilemap.SetColor(position, new Color(fogColor.r, fogColor.g, fogColor.b, alpha)); // camera background color
-            }
-        }
-    }
 
     public void GenerateOffsets()
     {
@@ -566,7 +555,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         if (OnRegen)
         {
             TotalRegens++;
-            if (TotalRegens > 10)
+            if (TotalRegens > MaxRegens)
             {
                 // This increment check prevents the editor from crashing :)
                 // FIX: maxRemovedBeforeRegenerate should not be too low.
@@ -753,6 +742,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// <param name="tileObjectName"></param>
     private void GenerateObjectTiles(HashSet<Vector2Int> allowed, HashSet<Vector2Int> terrainPositions = null, string tileObjectName = null, List<Vector2Int> positions = null)
     {
+        if (NoInstantiate)
+        {
+            //return;
+        }
+
         if (tileObjectName != null)
         {
             for (int i = 0; i < positions.Count; i++)
@@ -796,37 +790,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             }
         }
         
-    }
-
-    public void DestroyTerrain() {
-
-        // Clear tiles, nodes and initialize agian
-        TileManager.Instance.ResetTilemap();
-
-        PathVisualizer.Instance.ClearAllVisualizers();
-
-        //TerrainTypes.Clear();
-        //SetupTerrainNoiseSettings();
-
-        transform.DestroyChildren();
-    }
-
-    /// <summary>
-    /// Resets many variables and calls GenerateTerrain(). Usually change the seed before regenerating terrain.
-    /// </summary>
-    public void RegenerateTerrain()
-    {
-        DestroyTerrain();
-
-        LevelManager.Instance.transform.DestroyChildren(); // Fixes Terrain regeneration with UI, because entry/base is already instantiated.
-        LevelManager.Instance.Spawners.Clear();
-        WaveManager.Instance.EnemyPath = null;
-        LevelManager.Instance.PlayerBaseNode = null;
-        // Generate new terrain
-        GenerateTerrain();
-        GenerateBorderTerrain();
-
-        WaveManager.Instance.GenerateFirstPath();
     }
 }
 
