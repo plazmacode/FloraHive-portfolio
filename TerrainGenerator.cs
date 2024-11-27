@@ -727,9 +727,9 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                         tile.IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
                         tile.HasObstacle = obstacleSettings.HasObstacle;
                         playAreaTileObjectPositions.Add(currentGridPosition);
-                        obstacles.Add(currentGridPosition);
-                        terrainPositions.Remove(currentGridPosition);
                     }
+                    obstacles.Add(currentGridPosition);
+                    terrainPositions.Remove(currentGridPosition);
                  }
             }
         }
