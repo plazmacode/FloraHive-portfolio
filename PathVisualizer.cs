@@ -112,7 +112,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             else
             {
                 UIManager.Instance.CentralInfoUI.SetActive(true);
-                UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
+                UIManager.Instance.CentralInfoText.text = this.Localize("PATHBLOCKED");
             }
         }
     }
@@ -399,7 +399,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
 
             if (!previewIsBlocked)
             {
-                if (UIManager.Instance.CentralInfoText.text == "PATH BLOCKED")
+                if (UIManager.Instance.CentralInfoText.text == this.Localize("PATHBLOCKED"))
                 {
                     UIManager.Instance.CentralInfoUI.SetActive(false);
                 }
@@ -409,7 +409,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             else
             {
                 UIManager.Instance.CentralInfoUI.SetActive(true);
-                UIManager.Instance.CentralInfoText.text = "PATH BLOCKED";
+                UIManager.Instance.CentralInfoText.text = this.Localize("PATHBLOCKED");
             }
         }
     }
