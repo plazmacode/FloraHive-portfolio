@@ -112,7 +112,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             else
             {
                 UIManager.Instance.CentralInfoUI.SetActive(true);
-                UIManager.Instance.CentralInfoText.text = this.Localize("PATHBLOCKED");
+                UIManager.Instance.CentralInfoText.text = this.Localize("Battle.PATHBLOCKED");
             }
         }
     }
