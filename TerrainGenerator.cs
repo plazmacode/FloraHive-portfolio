@@ -282,8 +282,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             Debug.LogWarning("Unknown terrain type: " + TerrainType);
         }
-
-        GenerateTileBonuses(allowed);
+        GenerateTileBonuses(WalkableTerrain);
     }
 
     public void GenerateBorderTerrain()
@@ -782,7 +781,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                         tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(currentPosition);
 
                         tileObject.GetComponent<SpriteRenderer>().sortingOrder = -currentPosition.y - allowed.Min(y => y.y) + 1;
-                        
                         openGrassTiles.Remove(currentPosition);
                         TileObjectTerrain.TryAdd(currentPosition, tileObject);
                     }
