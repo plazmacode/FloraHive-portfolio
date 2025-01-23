@@ -803,12 +803,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
                     if (!terrainPositions.Contains(currentPosition) && // must not be in terrainPositions, which has the open terrain
                         allowed.Contains(currentPosition)) // must be inside the allowed list, which limits to play area or border area.
                     {
-                        TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectPair.Key), transform);
+                        TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectPair.Key), transform).GetComponent<TileObject>();
 
                         // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
                         tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(currentPosition);
 
-                        tileObject.GetComponent<SpriteRenderer>().sortingOrder = -currentPosition.y - allowed.Min(y => y.y) + 1;
+                        tileObject.SetLayer(currentPosition.y);
                         openGrassTiles.Remove(currentPosition);
                         TileObjectTerrain.TryAdd(currentPosition, tileObject);
                     }
