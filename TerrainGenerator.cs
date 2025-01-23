@@ -210,6 +210,13 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["SnowMountainObject"] = new TerrainNoiseSettings(0.57f, 0.8f, terrainSprites.SnowTiles);
         TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(0.0f, 0.0f, terrainSprites.SandTiles);
         TerrainTypes["Snow Biome"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.0f, 0.0f, terrainSprites.StoneTiles);
+
+        // Snow Biome
+        TerrainTypes.TryAdd("Desert Biome", new TerrainType());
+        TerrainTypes["Desert Biome"].MaxRemovedBeforeRegenerate = 0.7f;
+        TerrainTypes["Desert Biome"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.29f, 0.5f, terrainSprites.SandTiles);
+        TerrainTypes["Desert Biome"].TerrainNoiseSettingsDictionary["SandDune"] = new TerrainNoiseSettings(0.29f, 0.5f, terrainSprites.SandTiles);
+        TerrainTypes["Desert Biome"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(0.0f, 0.0f, terrainSprites.SandTiles);
     }
 
     public void GenerateRandomSeed()
@@ -278,13 +285,17 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         else if(TerrainType == "Snow Biome")
         {
             GenerateSnowBiome(WalkableTerrain, allowed);
-        } else
+        }
+        else if (TerrainType == "Desert Biome")
+        {
+            GenerateDesertBiome(WalkableTerrain, allowed);
+        }
+        else
         {
             Debug.LogWarning("Unknown terrain type: " + TerrainType);
         }
         GenerateTileBonuses(WalkableTerrain);
     }
-
     public void GenerateBorderTerrain()
     {
         if (!includeBorderTerrain)
@@ -323,7 +334,12 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         else if (TerrainType == "Snow Biome")
         {
             GenerateSnowBiome(BorderTerrain, allowed, borderGeneration: true);
-        } else
+        }
+        else if (TerrainType == "Desert Biome")
+        {
+            GenerateDesertBiome(BorderTerrain, allowed, borderGeneration: true);
+        }
+        else
         {
             Debug.LogWarning("Unknown terrain type: " + TerrainType);
         }
@@ -430,6 +446,21 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // OBJECT TILES
         GenerateObjectTiles(allowed, terrainPositions);
     }
+
+
+    private void GenerateDesertBiome(HashSet<Vector2Int> terrainPositions, HashSet<Vector2Int> allowed, bool borderGeneration = false)
+    {
+        PlaceDefaultGroundTile("sand", terrainPositions);
+
+        TileValue sandDune = new TileValue();
+
+        GenerateTileObjectGround("SandDune", sandDune, terrainPositions, allowed);
+
+        ConnectInaccessibleAreas(terrainPositions, !borderGeneration);
+        // OBJECT TILES
+        GenerateObjectTiles(allowed, terrainPositions);
+    }
+
 
     /// <summary>
     /// Generates tile bonuses on open grass tiles. See <see cref="openGrassTiles"/>
@@ -752,13 +783,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             {
                 if (!terrainPositions.Contains(positions[i]))
                 {
-                    TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectName), transform);
-
+                    TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectName), transform).GetComponent<TileObject>();
                     // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
                     tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(positions[i]);
-
-                    tileObject.GetComponent<SpriteRenderer>().sortingOrder = -positions[i].y - TileManager.Instance.TileLimits[1].y + 1;
-
+                    tileObject.SetLayer(positions[i].y);
                     openGrassTiles.Remove(positions[i]);
                     TileObjectTerrain.Add(positions[i], tileObject);
                 }

@@ -63,7 +63,7 @@ public class TileManager : Singleton<TileManager>
             Vector3 labelPosition = kvp.Value.WorldPosition + Vector3.up * 0.3f;
             Vector3 labelPosition2 = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.05f);
 
-            Handles.Label(labelPosition, $"GridPosition: {kvp.Value.GridPosition}", trueStyle);
+            //Handles.Label(labelPosition, $"GridPosition: {kvp.Value.GridPosition}", trueStyle);
 
 
             Vector3 labelF = kvp.Value.WorldPosition + Vector3.up * 0.3f + new Vector3(0, -0.1f);
@@ -72,12 +72,12 @@ public class TileManager : Singleton<TileManager>
             Handles.Label(labelF, $"F: {kvp.Value.TileNode.F}", trueStyle);
             Handles.Label(labelG, $"G: {kvp.Value.TileNode.G}", trueStyle);
             Handles.Label(labelH, $"H: {kvp.Value.TileNode.H}", trueStyle);
-            //Handles.Label(labelPosition, $"HasObstacle: {kvp.Value.HasObstacle}", kvp.Value.HasObstacle ? trueStyle : falseStyle);
+            Handles.Label(labelPosition, $"HasObstacle: {kvp.Value.HasObstacle}", kvp.Value.HasObstacle ? trueStyle : falseStyle);
 
-            Handles.Label(labelPosition2, kvp.Value.TileNode.Parent != null ? $"ParentNode: {kvp.Value.TileNode.Parent.GridPosition}" : "ParentNode: false", kvp.Value.TileNode.Parent != null ? trueStyle : falseStyle);
+            //Handles.Label(labelPosition2, kvp.Value.TileNode.Parent != null ? $"ParentNode: {kvp.Value.TileNode.Parent.GridPosition}" : "ParentNode: false", kvp.Value.TileNode.Parent != null ? trueStyle : falseStyle);
 
             //Vector3 labelPosition2 = kvp.Value.WorldPosition + Vector3.up * 0.1f;
-            //Handles.Label(labelPosition2, $"PermanentObstacle: {kvp.Value.IsPermanentObstacle}", kvp.Value.IsPermanentObstacle ? trueStyle :  falseStyle);
+            Handles.Label(labelPosition2, $"PermanentObstacle: {kvp.Value.IsPermanentObstacle}", kvp.Value.IsPermanentObstacle ? trueStyle : falseStyle);
 
         }
     }
