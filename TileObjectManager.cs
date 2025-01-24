@@ -31,6 +31,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     private int maxPickups = 3;
     public int WavesBetweenPickupSpawns { get; set; } = 3;
     public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
+    public List<string> TowerUnlocks { get; set; } = new List<string>();
 
     public List<BasePickupType> PickupTypes { get; set; } = new List<BasePickupType>();
     public GameObject TileBonusPrefab { get => tileBonusPrefab; set => tileBonusPrefab = value; }
