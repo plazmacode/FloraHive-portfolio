@@ -28,7 +28,6 @@ public class TileObjectManager : Singleton<TileObjectManager>
     /// </summary>
     public List<BasePickup> CollectedBasePickups { get; set; } = new List<BasePickup>();
 
-    private int maxPickups = 3;
     public int WavesBetweenPickupSpawns { get; set; } = 3;
     public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
     public List<string> TowerUnlocks { get; set; } = new List<string>();
@@ -114,7 +113,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     /// </summary>
     public void SpawnPickups()
     {
-        for (int i = 0; i < maxPickups; i++)
+        for (int i = 0; i < Balance.Data.General.BasePickupBalance.MutationPickupsMax; i++)
         {
             SpawnPickup();
         }
@@ -122,7 +121,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     public BasePickup SpawnPickup(bool forceSpawn = false)
     {
-        if (BasePickups.Count >= maxPickups && !forceSpawn)
+        if (BasePickups.Count >= Balance.Data.General.BasePickupBalance.MutationPickupsMax + GameManager.Instance.PlayerStats.BonusMutationPickups && !forceSpawn)
         {
             return null;
         }
