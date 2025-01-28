@@ -10,6 +10,7 @@ using UnityEngine.Tilemaps;
 public class TileManager : Singleton<TileManager>
 {
     [SerializeField] private Tilemap tilemap;
+    [SerializeField] private bool drawGizmos;
     [SerializeField] private Tilemap highlightTilemap;
     [SerializeField] private Tilemap fogTilemap;
     [SerializeField] private float highlightAlpha = 0.5f;
@@ -48,6 +49,10 @@ public class TileManager : Singleton<TileManager>
 #if UNITY_EDITOR
     private void OnDrawGizmos()
     {
+        if (!drawGizmos)
+        {
+            return;
+        }
         GUIStyle trueStyle = new GUIStyle();
         trueStyle.normal.textColor = Color.blue;
         trueStyle.fontSize = 18;
