@@ -170,6 +170,13 @@ public class TileObjectManager : Singleton<TileObjectManager>
                 availableSectors.Add(sector);
             }
         }
+        if (availableSectors.Count == 0) // if no available sectors then we can spawn anywhere
+        {
+            availableSectors = new List<List<Node>>
+            {
+                sector1, sector2, sector3, sector4
+            };
+        }
 
         // return random available sector
         List<Node> resultNodes = availableSectors[UnityEngine.Random.Range(0, availableSectors.Count)];
