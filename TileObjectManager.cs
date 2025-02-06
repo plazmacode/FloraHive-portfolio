@@ -117,6 +117,33 @@ public class TileObjectManager : Singleton<TileObjectManager>
         {
             SpawnPickup();
         }
+
+        if (Balance.Data.Mutations.GuaranteedTowerUnlockOnFirstPickup && MutationSystem.Instance.ActiveMutations.Count == 0)
+        {
+            // find nearest to player
+            BasePickup nearestPickup = null;
+            BasePickup hasTowerUnlock = null;
+            foreach (BasePickup basePickup in BasePickups)
+            {
+                if (basePickup.Mutations.Any(x => x.Type == MutationType.TowerUnlock))
+                {
+                    hasTowerUnlock = basePickup;
+                }
+                if (nearestPickup == null || Vector2Int.Distance(nearestPickup.GridPosition, PlayerBase.Instance.GridPosition) > Vector2Int.Distance(basePickup.GridPosition, PlayerBase.Instance.GridPosition))
+                {
+                    nearestPickup = basePickup;
+                }
+            }
+
+            if (!nearestPickup.Mutations.Any(x => x.Type == MutationType.TowerUnlock))
+            {
+                // swap nearest with one that has tower unlock
+                //Debug.LogWarning($"swapped: {nearestPickup.GridPosition} with {hasTowerUnlock.GridPosition}");
+                List<Mutation> temp = nearestPickup.Mutations;
+                nearestPickup.Mutations = hasTowerUnlock.Mutations;
+                hasTowerUnlock.Mutations = temp;
+            }
+        }
     }
 
     public BasePickup SpawnPickup(bool forceSpawn = false)
