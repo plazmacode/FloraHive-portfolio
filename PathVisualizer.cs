@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -20,14 +21,18 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     [SerializeField] private List<Color> pathColors = new List<Color>();
 
     [SerializeField] private TileMarker tileMarkerPrefab;
+    
+    [SerializeField] private int arrowCount = 3;
+    
+    [SerializeField] private Color arrowColor;
 
-    private List<List<Vector2>> points = new List<List<Vector2>>();
+    private List<Vector2> pathPoints = new List<Vector2>();
 
     private List<Vector2> previewPoints = new List<Vector2>();
 
     private List<List<MovingObject>> activePathMovingObjects = new List<List<MovingObject>>();
     private List<MovingObject> previewPathMovingObjects = new List<MovingObject>();
-    
+    private Coroutine arrowCoroutine;
     public TileValue OldHoveredTile { get; set; }
 
     private List<LineRenderer> lineRenderers = new List<LineRenderer>();
@@ -52,15 +57,17 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         interpolateAmount.Clear();
         movingPointsTransform.DestroyChildren();
         lineRenderersTransform.DestroyChildren();
-
-        points.Clear();
+        if (arrowCoroutine != null)
+        {
+            StopCoroutine(arrowCoroutine);
+        }
+        pathPoints.Clear();
         activePathMovingObjects.Clear();
         lineRenderers.Clear();
     }
     
     private void FixedUpdate()
     {
-        UpdateVisualizers();
         CheckUpdatePreviewPath();
     }
 
@@ -132,27 +139,131 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         }
     }
 
-    private void UpdateVisualizers()
+    /// <summary>
+    /// Coroutine that spawns three arrows, animates them along the entire path,
+    /// </summary>
+    private IEnumerator CycleArrowAnimation()
     {
-        float scaledPathSpeed = Mathf.Clamp(pathSpeed * Time.timeScale, 0, 2.8f * pathSpeed); // clamp 4x speed to only make arrows 2.8x faster
-        // Update moving arrows
-        for (int j = 0; j < points.Count; j++)
+        // Spawn arrow objects.
+        List<MovingObject> arrows = new List<MovingObject>();
+        for (int i = 0; i < arrowCount; i++)
         {
+            MovingObject arrow = Instantiate(movingObject, movingPointsTransform);
+            arrow.transform.position = new Vector3(-300, -300);
+            arrow.GetComponent<SpriteRenderer>().sortingOrder = 3;
+            arrows.Add(arrow);
+            arrow.SetColor(arrowColor);
+        }
 
-            interpolateAmount[j] = (interpolateAmount[j] + scaledPathSpeed * Time.unscaledDeltaTime) % 1f;
+        // Calculate the total distance along the path.
+        float totalDistance = 0f;
+        for (int i = 0; i < pathPoints.Count - 1; i++)
+        {
+            totalDistance += Vector2.Distance(pathPoints[i], pathPoints[i + 1]);
+        }
 
-            for (int i = 0; i < points[j].Count - 1; i++)
+        // Determine how long it takes an arrow to traverse the path.
+        float totalDuration = totalDistance / pathSpeed;
+        // Space the arrows evenly in time.
+        float delayBetweenArrows = totalDuration / arrowCount;
+
+        // Animate until the last arrow finishes its journey.
+        float timer = 0f;
+        // We run until the last arrow (which starts delayed) has completed.
+        while (timer < totalDuration + delayBetweenArrows * (arrowCount - 1))
+        {
+            timer += Time.deltaTime;
+            for (int i = 0; i < arrowCount; i++)
             {
-                activePathMovingObjects[j][i].transform.position = Vector2.Lerp(points[j][i], points[j][i + 1], interpolateAmount[j]);
+                if (arrows[i] == null)
+                {
+                    continue;
+                }
+                // Each arrow’s effective timer is offset by its delay.
+                float arrowTimer = timer - i * delayBetweenArrows;
+                if (arrowTimer < 0)
+                    continue; // This arrow hasn’t started moving yet.
+
+                // Compute normalized progress (0 at start, 1 at end).
+                float progress = Mathf.Clamp01(arrowTimer / totalDuration);
+
+                // Get the arrow’s position along the path.
+                Vector2 pos = GetPositionAlongPath(progress);
+                arrows[i].transform.position = pos;
+
+                // Optionally update the arrow’s rotation so it faces forward along the path.
+                if (progress < 1f)
+                {
+                    float nextProgress = Mathf.Clamp01(progress + 0.01f);
+                    Vector2 nextPos = GetPositionAlongPath(nextProgress);
+                    Vector2 direction = nextPos - pos;
+                    if (direction != Vector2.zero)
+                    {
+                        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+                        arrows[i].transform.rotation = Quaternion.Euler(0, 0, angle);
+                    }
+                }
             }
+            yield return null;
         }
 
-        // UNUSED: Update preview path moving arrows
-        for (int i = 0; i < previewPoints.Count; i++)
+        // After the arrows complete, remove them.
+        for (int i = 0; i < arrowCount; i++)
         {
-            previewInterpolateAmount = (previewInterpolateAmount + Time.deltaTime * pathSpeed) % 1f;
-            previewPathMovingObjects[i].transform.position = Vector2.Lerp(previewPoints[i], previewPoints[i + 1], previewInterpolateAmount);
+            if (arrows[i] == null)
+            {
+                continue;
+            }
+            Destroy(arrows[i].gameObject);
         }
+
+        // Wait 5 seconds with no arrows visible.
+        yield return new WaitForSeconds(2f);
+
+        // Restart the cycle.
+        if (arrowCoroutine != null)
+        {
+            StopCoroutine(arrowCoroutine);
+        }
+        arrowCoroutine = StartCoroutine(CycleArrowAnimation());
+    }
+
+    /// <summary>
+    /// Returns a point along the path (from 0 to 1) by calculating distance traveled.
+    /// </summary>
+    private Vector2 GetPositionAlongPath(float progress)
+    {
+        if (pathPoints == null || pathPoints.Count == 0)
+            return Vector2.zero;
+        if (pathPoints.Count == 1)
+            return pathPoints[0];
+
+        // First, calculate the total distance.
+        float totalDistance = 0f;
+        List<float> segmentDistances = new List<float>();
+        for (int i = 0; i < pathPoints.Count - 1; i++)
+        {
+            float dist = Vector2.Distance(pathPoints[i], pathPoints[i + 1]);
+            segmentDistances.Add(dist);
+            totalDistance += dist;
+        }
+
+        // Determine the target distance along the path.
+        float targetDistance = progress * totalDistance;
+        float accumulatedDistance = 0f;
+        // Find which segment the target distance falls into.
+        for (int i = 0; i < segmentDistances.Count; i++)
+        {
+            if (accumulatedDistance + segmentDistances[i] >= targetDistance)
+            {
+                float segmentProgress = (targetDistance - accumulatedDistance) / segmentDistances[i];
+                return Vector2.Lerp(pathPoints[i], pathPoints[i + 1], segmentProgress);
+            }
+            accumulatedDistance += segmentDistances[i];
+        }
+
+        // Fallback: return the final point.
+        return pathPoints[pathPoints.Count - 1];
     }
 
     public void CreateTileMarker(Vector2Int gridPosition, Color color, int maxAliveTime)
@@ -204,7 +315,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         {
             for (int j = 0; j < activePathMovingObjects[i].Count; j++)
             {
-                activePathMovingObjects[i][j].SetColor(originalPathColor);
+                activePathMovingObjects[i][j].SetColor(arrowColor);
             }
         }
         PreviewEnabled = true;
@@ -276,90 +387,40 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
     }
 
     /// <summary>
-    /// Creates the arrows, colors them and stuff
+    /// Called to set up the arrow visualizer.
     /// </summary>
-    /// <param name="path"></param>
-    /// <param name="pathNodes"></param>
-    /// <param name="isPreview"></param>
     public void AddArrowVisualizer(List<Node> path, List<Node> pathNodes, bool isPreview = false)
     {
-        // TODO: make sure this doesn't run twice unnessesarrilllly
-
-        interpolateAmount.Add(0);
+        pathPoints.Clear();
+        if (arrowCoroutine != null)
+        {
+            StopCoroutine(arrowCoroutine);
+        }
+        // (Your original code removed revisits and reversed the path.)
         List<Node> nodes = new List<Node>(path);
         nodes = Pathfinding.Instance.RemoveRevisits(nodes);
         nodes.Reverse();
-
-        List<Vector2> newPoints = new List<Vector2>();
-        List<MovingObject> newMovingObjects = new List<MovingObject>();
-        int nodeCount = nodes.Count;
-        for (int i = 0; i < nodeCount; i++)
+        
+        // Compute the list of world positions.
+        pathPoints = new List<Vector2>();
+        for (int i = 0; i < nodes.Count; i++)
         {
-            // Points are all the position that make up the path
-            // Make a point with every position.
-            newPoints.Add((Vector2)nodes[i].Tile.WorldPosition);
-
-            // Adds moving objects
-            // Does not add a moving object for the last point because there is no more path to visualize after the last point/node
-            if (i < nodeCount -1)
-            {
-                MovingObject newMovingObject;
-                if (isPreview)
-                {
-                    newMovingObject = Instantiate(movingObject, previewVisualizersTransform);
-
-                } else
-                {
-                    newMovingObject = Instantiate(movingObject, movingPointsTransform);
-                }
-                newMovingObject.GetComponent<SpriteRenderer>().sortingOrder = 3;
-                newMovingObject.transform.rotation = GetRotation(nodes[i].GridPosition, nodes[i + 1].GridPosition);
-                newMovingObjects.Add(newMovingObject);
-            }
+            pathPoints.Add((Vector2)nodes[i].Tile.WorldPosition);
         }
 
-        newMovingObjects = ColorPoints(newMovingObjects, path, pathNodes);
+        // In non-preview mode, start the arrow cycle.
         if (!isPreview)
         {
-            points.Add(newPoints);
-            activePathMovingObjects.Add(newMovingObjects);
-        } else
-        {
-            previewPoints = newPoints;
-            previewPathMovingObjects = newMovingObjects;
-        }
-    }
-
-    private Quaternion GetRotation(Vector2Int point1, Vector2Int point2)
-    {
-        // Calculate the direction vector from point1 to point2
-        Vector2 direction = (point2 - point1);
-
-        // Use LookRotation to calculate the rotation
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        return Quaternion.Euler(new Vector3(0f, 0f, angle));
-    }
-
-    private List<MovingObject> ColorPoints(List<MovingObject> movingObjects, List<Node> path, List<Node> pathNodes)
-    {
-        List<Node> nodes = new List<Node>(path);
-        nodes = Pathfinding.Instance.RemoveRevisits(nodes);
-        nodes.Reverse();
-        List<Vector2Int> visitedPositions = new List<Vector2Int>();
-        int currentColor = 0;
-        for (int i = 0; i < movingObjects.Count; i++)
-        {
-            // increment movingObjects color for each path Node
-            if (nodes[i].GridPosition == pathNodes[1].GridPosition && // Check if current path node is on a path Node
-                !visitedPositions.Contains(nodes[i].GridPosition)) // Check that current path node is not an already visited position.
+            if (arrowCoroutine != null)
             {
-                visitedPositions.Add(nodes[i].GridPosition);
-                currentColor++;
+                StopCoroutine(arrowCoroutine);
             }
-
-            movingObjects[i].SetColor(pathColors[currentColor]);
+            arrowCoroutine = StartCoroutine(CycleArrowAnimation());
         }
-        return movingObjects;
+        else
+        {
+            // (Your preview code here if needed.)
+        }
     }
 
     /// <summary>
@@ -380,7 +441,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         {
             for (int j = 0; j < activePathMovingObjects[i].Count; j++)
             {
-                activePathMovingObjects[i][j].SetColor(originalPathColor);
+                activePathMovingObjects[i][j].SetColor(arrowColor);
             }
         }
 
