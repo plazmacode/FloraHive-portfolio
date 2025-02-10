@@ -172,7 +172,7 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
         // We run until the last arrow (which starts delayed) has completed.
         while (timer < totalDuration + delayBetweenArrows * (arrowCount - 1))
         {
-            timer += Time.deltaTime;
+            timer += Time.unscaledDeltaTime;
             for (int i = 0; i < arrowCount; i++)
             {
                 if (arrows[i] == null)
@@ -217,7 +217,6 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             Destroy(arrows[i].gameObject);
         }
 
-        // Wait 5 seconds with no arrows visible.
         yield return new WaitForSeconds(2f);
 
         // Restart the cycle.
