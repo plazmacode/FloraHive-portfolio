@@ -1,9 +1,7 @@
-using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
-using static UnityEngine.RuleTile.TilingRuleOutput;
 
 public class TerrainUtility
 {
@@ -43,6 +41,10 @@ public class TerrainUtility
         LevelManager.Instance.Spawners.Clear();
         WaveManager.Instance.EnemyPath = null;
         LevelManager.Instance.PlayerBaseNode = null;
+
+        GameManager.Instance.ActiveTowers.ForEach(x => Object.Destroy(x));
+        GameManager.Instance.ActiveTowers.Clear();
+
         // Generate new terrain
         terrainGenerator.GenerateTerrain();
         terrainGenerator.GenerateBorderTerrain();

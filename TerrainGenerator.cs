@@ -177,7 +177,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         };
         
         List<TileValue> tiles = new List<TileValue>();
-        centerPositions.ForEach(x => { tiles.Add(TileManager.Instance.TileValues[x]); allowed.Remove(x); WalkableTerrain.Remove(x); });
+        centerPositions.ForEach(x => { tiles.Add(TileManager.Instance.TileValues[x]); allowed.Remove(x); WalkableTerrain.Remove(x);});
 
         Vector2? center2x2 = MouseManager.Instance.GetCenter2x2(tiles);
         Vector3 worldPosition = (Vector3)center2x2;
@@ -200,6 +200,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         firstTile.Tower.SetLayer(firstTile);
         tower.GridPosition = firstTile.GridPosition;
         tower.GridPositions = tiles.Select(x => x.GridPosition).ToList();
+        tiles.ForEach(x => { x.HasTower = true; x.IsPermanentObstacle = true; x.HasObstacle = true; });
         GameManager.Instance.ActiveTowers.Add(tower);
     }
 
@@ -829,6 +830,17 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         {
             for (int i = 0; i < positions.Count; i++)
             {
+                try
+                {
+                    if (!terrainPositions.Contains(positions[i]))
+                    {
+                        // prevents rare crash... hopefully
+                    }
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
                 if (!terrainPositions.Contains(positions[i]))
                 {
                     TileObject tileObject = Instantiate(TileObjectsPrefab.Find(x => x.name == tileObjectName), transform).GetComponent<TileObject>();
