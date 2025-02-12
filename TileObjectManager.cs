@@ -135,7 +135,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
                 }
             }
 
-            if (!nearestPickup.Mutations.Any(x => x.Type == MutationType.TowerUnlock))
+            if (!nearestPickup.Mutations.Any(x => x.Type == MutationType.TowerUnlock) && hasTowerUnlock != null)
             {
                 // swap nearest with one that has tower unlock
                 //Debug.LogWarning($"swapped: {nearestPickup.GridPosition} with {hasTowerUnlock.GridPosition}");
