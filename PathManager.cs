@@ -262,6 +262,10 @@ public class PathManager : Singleton<PathManager>
 
     public bool CheckSwapMovement(Tower tower1, Tower tower2)
     {
+        if (tower1 == tower2)
+        {
+            return false;
+        }
         List<Node> tower1Moves = new List<Node>();
         List<Node> tower2Moves = new List<Node>();
 
