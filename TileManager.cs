@@ -21,6 +21,9 @@ public class TileManager : Singleton<TileManager>
 
     [SerializeField]
     private Vector2Int[] tileLimits = new Vector2Int[2] { new Vector2Int(-12, 5), new Vector2Int(8, -7) };
+
+    [SerializeField] private GameObject tileEffectPrefab;
+
     public Vector2Int[] TileLimits { get => tileLimits; set => tileLimits = value; }
 
     public Tilemap Tilemap { get => tilemap; set => tilemap = value; }
@@ -29,6 +32,8 @@ public class TileManager : Singleton<TileManager>
     public Tilemap FogTilemap { get => fogTilemap; set => fogTilemap = value; }
 
     private HashSet<Vector2Int> highlightedTiles = new HashSet<Vector2Int>();
+
+    public Dictionary<TileEffect, GameObject> TileEffectObjects { get; set; } = new Dictionary<TileEffect, GameObject>();
 
     void Awake()
     {
@@ -136,6 +141,14 @@ public class TileManager : Singleton<TileManager>
         centerPosition += new Vector3(0.32f, 0.32f, 0); // hardcoded center point of tiles lol
         return centerPosition;
 
+    }
+
+    public void SpawnTileEffect(Vector2Int position, Color color, TileEffect tileEffect)
+    {
+        GameObject tileEffectObject = Instantiate(tileEffectPrefab, transform);
+        tileEffectObject.GetComponent<SpriteRenderer>().color = color;
+        tileEffectObject.transform.position = Tilemap.CellToWorld((Vector3Int)position) + new Vector3(0.32f, 0.32f);
+        TileEffectObjects.Add(tileEffect, tileEffectObject);
     }
 
     /// <summary>

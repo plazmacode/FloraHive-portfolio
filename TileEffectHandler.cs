@@ -22,15 +22,17 @@ public class TileEffectHandler
 
     public void AddTileEffect(TowerScriptableObject towerSO)
     {
-        TileEffects.Add(new TileEffect(towerSO.TileEffectDamage, towerSO.TileEffectSlow, towerSO.TileEffectDuration));
-        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
+        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage, towerSO.TileEffectSlow, towerSO.TileEffectDuration);
+        TileEffects.Add(tileEffect);
+        TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
         UpdateTileEffect();
     }
 
     public void AddTileEffect(float damage, float slow, int duration, int waveCreatedOn, bool isPlayerTile = false)
     {
-        TileEffects.Add(new TileEffect(damage, slow, duration) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn });
-        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
+        TileEffect tileEffect = new TileEffect(damage, slow, duration) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn };
+        TileEffects.Add(tileEffect);
+        TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
         UpdateTileEffect();
     }
 
@@ -80,6 +82,13 @@ public class TileEffectHandler
             if (tileEffect.duration > 0)
             {
                 remainingTileEffects.Add(tileEffect);
+            } else
+            {
+                if (TileManager.Instance.TileEffectObjects.TryGetValue(tileEffect, out GameObject tf))
+                {
+                    Object.Destroy(tf);
+                    TileManager.Instance.TileEffectObjects.Remove(tileEffect);
+                }
             }
         }
         TileEffects = remainingTileEffects;
@@ -87,13 +96,13 @@ public class TileEffectHandler
         // If no more tile effects remain, remove tile effect visuals
         if(TileEffects.Count == 0)
         {
-            Disable();
+            //Disable();
         }
     }
 
     private void Disable()
     {
-        TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 1, 1, 1), terrain:true);
+
     }
 
     /// <summary>
@@ -103,7 +112,7 @@ public class TileEffectHandler
     {
         if (TileEffects.Count > 0)
         {
-            TileManager.Instance.ColorTileCustomAlpha(tile.GridPosition, new Color(1, 0, 0, 1), terrain: true);
+
         }
     }
 }
