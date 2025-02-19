@@ -306,10 +306,8 @@ public class PathManager : Singleton<PathManager>
     /// </summary>
     /// <param name="startNode"></param>
     /// <param name="range"></param>
-    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default, TileValue tileValue = null)
+    public void HighlightMovement(Node startNode, int range, bool baseHighlight = false, Color color = default, TileValue tileValue = null, bool previewMovement = true)
     {
-
-
         ICustomMovement customMovement = null;
         if (tileValue != null && tileValue.Tower != null)
         {
@@ -339,7 +337,10 @@ public class PathManager : Singleton<PathManager>
         }
         PathVisualizer.Instance.EnablePreviewPath(!baseHighlight, baseHighlight);
         TileManager.Instance.HighlightTiles(MovementList, color);
-        TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList, customMovement);
+        if (previewMovement)
+        {
+            TowerMovementPreview.Instance?.EnablePreview(startNode.Tile, MovementList, customMovement);
+        }
     }
 
     /// <summary>
