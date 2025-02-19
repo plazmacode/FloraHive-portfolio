@@ -146,9 +146,13 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
-    public BasePickup SpawnPickup(bool forceSpawn = false)
+    public BasePickup SpawnPickup(bool forceSpawn = false, BasePickupType pickupType = BasePickupType.Mutation)
     {
-        if (BasePickups.Count >= Balance.Data.General.BasePickupBalance.MutationPickupsMax + GameManager.Instance.PlayerStats.BonusMutationPickups && !forceSpawn)
+        if (pickupType == BasePickupType.Mutation && BasePickups.Count(x => x.Type == BasePickupType.Mutation) >= Balance.Data.General.BasePickupBalance.MutationPickupsMax + GameManager.Instance.PlayerStats.BonusMutationPickups && !forceSpawn)
+        {
+            return null;
+        }
+        if (pickupType == BasePickupType.Health && BasePickups.Count(x => x.Type == BasePickupType.Health) > 3 && !forceSpawn)
         {
             return null;
         }
@@ -163,8 +167,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
         BasePickup basePickup = Instantiate(BasePickupPrefab, transform);
         basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
         basePickup.GridPosition = pos;
+        basePickup.Type = pickupType;
         BasePickups.Add(basePickup);
-
         return basePickup;
     }
 
