@@ -160,7 +160,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
         // Update allowed nodes pickups can be spawned on
         allowedNodes = Pathfinding.Instance.FilterNodes(randomAvailableSector, allowedNodesFilterPickup);
-
+        LevelManager.Instance.Spawners.ForEach(x => allowedNodes.Remove(x.Node.GridPosition));
+        LevelManager.Instance.SupplyStations.ForEach(x => allowedNodes.Remove(x.Node.GridPosition));
         // Use filter created earlier and GetExludedPickupNodes() to correctly get a position for the pickups
         Vector2Int pos = Pathfinding.Instance.GetRandomNode(allowedNodes).GridPosition;
 
