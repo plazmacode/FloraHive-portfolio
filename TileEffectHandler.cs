@@ -13,6 +13,8 @@ public class TileEffectHandler
     public float Damage { get => damage; set => damage = value; }
     public float Slow { get => slow; set => slow = value; }
     public List<TileEffect> TileEffects { get; set; } = new List<TileEffect>();
+    public List<string> DisplayInfo { get; set; } = new List<string>();
+    public Dictionary<string, float> StatDictionary { get; set; } = new Dictionary<string, float>();
 
     public TileEffectHandler(TileValue tile)
     {
@@ -58,7 +60,9 @@ public class TileEffectHandler
     {
         damage = 0;
         slow = 0;
-        Visualize();
+        //Visualize();
+        List<string> displayInfo = new();
+        Dictionary<string, float> statDictionary = new();
         foreach (TileEffect tileEffect in TileEffects)
         {
             if(tileEffect.damage > damage)
@@ -71,6 +75,18 @@ public class TileEffectHandler
                 slow = tileEffect.slow;
             }
         }
+        if (damage > 0)
+        {
+            displayInfo.Add("Dps");
+            statDictionary.Add("Dps", damage);
+        }
+        if (slow > 0)
+        {
+            displayInfo.Add("Slow");
+            statDictionary.Add("Slow", slow);
+        }
+        DisplayInfo = displayInfo;
+        StatDictionary = statDictionary;
     }
 
     private void WaveComplete()
