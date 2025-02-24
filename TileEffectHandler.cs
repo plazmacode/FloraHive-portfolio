@@ -22,14 +22,26 @@ public class TileEffectHandler
         this.tile = tile;
     }
 
+    /// <summary>
+    /// Used by towers
+    /// </summary>
+    /// <param name="towerSO"></param>
     public void AddTileEffect(TowerScriptableObject towerSO)
     {
-        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage, towerSO.TileEffectSlow, towerSO.TileEffectDuration);
+        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration);
         TileEffects.Add(tileEffect);
         TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
         UpdateTileEffect();
     }
 
+    /// <summary>
+    /// Used for player and save system
+    /// </summary>
+    /// <param name="damage"></param>
+    /// <param name="slow"></param>
+    /// <param name="duration"></param>
+    /// <param name="waveCreatedOn"></param>
+    /// <param name="isPlayerTile"></param>
     public void AddTileEffect(float damage, float slow, int duration, int waveCreatedOn, bool isPlayerTile = false)
     {
         TileEffect tileEffect = new TileEffect(damage, slow, duration) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn };

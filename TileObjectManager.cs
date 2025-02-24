@@ -146,9 +146,13 @@ public class TileObjectManager : Singleton<TileObjectManager>
         }
     }
 
-    public BasePickup SpawnPickup(bool forceSpawn = false)
+    public BasePickup SpawnPickup(bool forceSpawn = false, BasePickupType pickupType = BasePickupType.Mutation)
     {
-        if (BasePickups.Count >= Balance.Data.General.BasePickupBalance.MutationPickupsMax + GameManager.Instance.PlayerStats.BonusMutationPickups && !forceSpawn)
+        if (pickupType == BasePickupType.Mutation && BasePickups.Count(x => x.Type == BasePickupType.Mutation) >= Balance.Data.General.BasePickupBalance.MutationPickupsMax + GameManager.Instance.PlayerStats.BonusMutationPickups && !forceSpawn)
+        {
+            return null;
+        }
+        if (pickupType == BasePickupType.Health && BasePickups.Count(x => x.Type == BasePickupType.Health) > 3 && !forceSpawn)
         {
             return null;
         }
@@ -156,15 +160,16 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
         // Update allowed nodes pickups can be spawned on
         allowedNodes = Pathfinding.Instance.FilterNodes(randomAvailableSector, allowedNodesFilterPickup);
-
+        LevelManager.Instance.Spawners.ForEach(x => allowedNodes.Remove(x.Node.GridPosition));
+        LevelManager.Instance.SupplyStations.ForEach(x => allowedNodes.Remove(x.Node.GridPosition));
         // Use filter created earlier and GetExludedPickupNodes() to correctly get a position for the pickups
         Vector2Int pos = Pathfinding.Instance.GetRandomNode(allowedNodes).GridPosition;
 
         BasePickup basePickup = Instantiate(BasePickupPrefab, transform);
         basePickup.transform.position = TileManager.Instance.GetTileWorldCenter(pos);
         basePickup.GridPosition = pos;
+        basePickup.Type = pickupType;
         BasePickups.Add(basePickup);
-
         return basePickup;
     }
 
