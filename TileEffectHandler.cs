@@ -13,6 +13,7 @@ public class TileEffectHandler
     public float Damage { get => damage; set => damage = value; }
     public float Slow { get => slow; set => slow = value; }
     public List<TileEffect> TileEffects { get; set; } = new List<TileEffect>();
+    public Tower ParentDamage { get; set; }
     public List<string> DisplayInfo { get; set; } = new List<string>();
     public Dictionary<string, float> StatDictionary { get; set; } = new Dictionary<string, float>();
 
@@ -26,9 +27,9 @@ public class TileEffectHandler
     /// Used by towers
     /// </summary>
     /// <param name="towerSO"></param>
-    public void AddTileEffect(TowerScriptableObject towerSO)
+    public void AddTileEffect(TowerScriptableObject towerSO, Tower parent)
     {
-        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration);
+        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration, parent.TowerScriptableObject.TowerID);
         TileEffects.Add(tileEffect);
         TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
         UpdateTileEffect();
@@ -42,9 +43,9 @@ public class TileEffectHandler
     /// <param name="duration"></param>
     /// <param name="waveCreatedOn"></param>
     /// <param name="isPlayerTile"></param>
-    public void AddTileEffect(float damage, float slow, int duration, int waveCreatedOn, bool isPlayerTile = false)
+    public void AddTileEffect(float damage, float slow, int duration, int waveCreatedOn, bool isPlayerTile = false, Tower parent = null)
     {
-        TileEffect tileEffect = new TileEffect(damage, slow, duration) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn };
+        TileEffect tileEffect = new TileEffect(damage, slow, duration, parent.TowerScriptableObject.TowerID) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn };
         TileEffects.Add(tileEffect);
         TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
         UpdateTileEffect();
@@ -80,6 +81,7 @@ public class TileEffectHandler
             if(tileEffect.damage > damage)
             {
                 damage = tileEffect.damage;
+                ParentDamage = GameManager.Instance.ActiveTowers.Find(x => x.TowerScriptableObject.TowerID == tileEffect.TowerID);
             }
 
             if (tileEffect.slow > slow)
