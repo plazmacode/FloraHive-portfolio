@@ -170,6 +170,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
         basePickup.GridPosition = pos;
         basePickup.Type = pickupType;
         BasePickups.Add(basePickup);
+        basePickup.SetupDisplayInfo();
         return basePickup;
     }
 
