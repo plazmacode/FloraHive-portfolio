@@ -36,12 +36,21 @@ public class TileObjectManager : Singleton<TileObjectManager>
     public GameObject TileBonusPrefab { get => tileBonusPrefab; set => tileBonusPrefab = value; }
     public BasePickup BasePickupPrefab { get => basePickupPrefab; set => basePickupPrefab = value; }
 
+    private List<BattleModifier> battleModifiers = new List<BattleModifier>();
+    public int MaxPickupsModifier { get; set; } = 0;
+
     public void Start()
     {
         // subscription to unused UpdateTileBonuses
         EventManager.Instance.WaveCompleteEvent += UpdateTileBonuses;
 
         SetupNodeFilters();
+
+        battleModifiers = BattleModifierSystem.Instance.GetTileObjectModifiers();
+        foreach (BattleModifier mod in battleModifiers)
+        {
+            mod.ApplyModifier(this);
+        }
     }
 
     private void SetupNodeFilters()
@@ -113,7 +122,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
     /// </summary>
     public void SpawnPickups()
     {
-        for (int i = 0; i < Balance.Data.General.BasePickupBalance.MutationPickupsMax; i++)
+        for (int i = 0; i < Balance.Data.General.BasePickupBalance.MutationPickupsMax + MaxPickupsModifier; i++)
         {
             SpawnPickup();
         }
@@ -148,7 +157,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     public BasePickup SpawnPickup(bool forceSpawn = false, BasePickupType pickupType = BasePickupType.Mutation)
     {
-        if (pickupType == BasePickupType.Mutation && BasePickups.Count(x => x.Type == BasePickupType.Mutation) >= Balance.Data.General.BasePickupBalance.MutationPickupsMax + GameManager.Instance.PlayerStats.BonusMutationPickups && !forceSpawn)
+        int maxMutationPickups = Balance.Data.General.BasePickupBalance.MutationPickupsMax + GameManager.Instance.PlayerStats.BonusMutationPickups + MaxPickupsModifier;
+        if (pickupType == BasePickupType.Mutation && BasePickups.Count(x => x.Type == BasePickupType.Mutation) >= maxMutationPickups && !forceSpawn)
         {
             return null;
         }
