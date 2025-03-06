@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UnityEngine.UIElements;
 
@@ -340,6 +341,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     }
     public void GenerateBorderTerrain()
     {
+        if (SceneManager.GetActiveScene().name == "Tutorial")
+        {
+            return;
+        }
         if (!includeBorderTerrain)
         {
             return;
