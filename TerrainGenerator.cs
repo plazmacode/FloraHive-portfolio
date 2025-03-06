@@ -339,12 +339,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         }
         GenerateTileBonuses(WalkableTerrain);
     }
-    public void GenerateBorderTerrain()
+    public void GenerateBorderTerrain(int[] bounds = null)
     {
-        if (SceneManager.GetActiveScene().name == "Tutorial")
-        {
-            return;
-        }
         if (!includeBorderTerrain)
         {
             return;
@@ -352,10 +348,15 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
         BorderTerrain.Clear();
 
-        // Generate the positions in the bordering terrain outside the play area.
-        for (int x = -11; x < 12; x++)
+        if (bounds == null)
         {
-            for (int y = -11; y < 12; y++)
+            bounds = new int[4] { -11, 12, -11, 12};
+        }
+
+        // Generate the positions in the bordering terrain outside the play area.
+        for (int x = bounds[0]; x < bounds[1]; x++)
+        {
+            for (int y = bounds[2]; y < bounds[3]; y++)
             {
                 BorderTerrain.Add(new Vector2Int(x, y));
             }
@@ -391,7 +392,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             Debug.LogWarning("Unknown terrain type: " + TerrainType);
         }
 
-        TerrainUtility.UpdateBorderFog(fogColor);
+        TerrainUtility.UpdateBorderFog(fogColor, bounds);
     }
 
 

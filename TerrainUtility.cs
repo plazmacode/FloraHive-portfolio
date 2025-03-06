@@ -125,11 +125,11 @@ public class TerrainUtility
     }
 
 
-    public void UpdateBorderFog(Color fogColor)
+    public void UpdateBorderFog(Color fogColor, int[] bounds)
     {
-        for (int x = -12; x < 13; x++)
+        for (int x = bounds[0] + 1; x < bounds[1]+1; x++)
         {
-            for (int y = -12; y < 13; y++)
+            for (int y = bounds[2]+1; y < bounds[3]+1; y++)
             {
                 Vector3Int position = new Vector3Int(x, y);
                 TileManager.Instance.FogTilemap.SetTileFlags(position, TileFlags.None);
