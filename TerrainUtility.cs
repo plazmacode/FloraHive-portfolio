@@ -127,9 +127,9 @@ public class TerrainUtility
 
     public void UpdateBorderFog(Color fogColor, int[] bounds)
     {
-        for (int x = bounds[0] + 1; x < bounds[1]+1; x++)
+        for (int x = bounds[0] - 2; x < bounds[1]+1; x++)
         {
-            for (int y = bounds[2]+1; y < bounds[3]+1; y++)
+            for (int y = bounds[2] -2; y < bounds[3]+1; y++)
             {
                 Vector3Int position = new Vector3Int(x, y);
                 TileManager.Instance.FogTilemap.SetTileFlags(position, TileFlags.None);
