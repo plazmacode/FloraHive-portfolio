@@ -156,6 +156,16 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
             BattleSaveSystem.Instance.LoadTutorial(BattleSaveSystem.Instance.TutorialData);
             return;
         }
+
+        if (GameSetupSystem.Instance.SkipToBossLevel)
+        {
+            // debug boss level terrai errors
+
+            //terrainSeed = -1542727399;
+            //terrainRandom = new System.Random(terrainSeed);
+            //RunManager.Instance.CurrentBattleData.Terrain = "Snow Biome";
+        }
+
         GenerateTerrain();
 
         GenerateBorderTerrain();
