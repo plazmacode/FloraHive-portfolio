@@ -7,17 +7,15 @@ using UnityEngine.Tilemaps;
 using System.Threading;
 using System.Collections;
 using UnityEngine.SceneManagement;
+using Unity.VisualScripting;
+using UnityEngine.InputSystem;
+using UnityEngine.tvOS;
 
 /// <summary>
-/// Handles Generating the terrain
+/// Handles Generating the terrain for the MAIN MENU.  Uses slowed down generation for visual effect.
 /// </summary>
 public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 {
-    // ONLY USE FOR MAIN MENU
-
-    // POSSIBLY BREAKS EVERYTHING
-    // Uses async methods which run on separate threads. These have to be dispossed of correctly or the game will break.
-
     [SerializeField] private int delay = 100;
     [SerializeField] private int delayFactor = 10;
     [SerializeField] private bool repeat = false;
@@ -26,108 +24,10 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
     private int id;
 
-    [SerializeField] private TerrainSpritesScriptableObject terrainSprites;
-
-    /// <summary>
-    /// List of GameObjects placed on top of ground terrain. eg. forests, mountains
-    /// </summary>
-    [SerializeField]
-    private List<TileObject> tileObjects = new List<TileObject>();
-
-    [SerializeField]
-    private int terrainSeed = 0;
-
-    [SerializeField] private bool fillInaccessibleAreas;
-
-    [SerializeField] private bool keepRandomOffset = true;
-
-    [SerializeField] private float forestThreshold = 0.57f;
-
-    [SerializeField] private float sandThreshold = 0.42f;
-
-    [SerializeField] private float forestScale = 0.57f;
-
-    [SerializeField] private float sandScale = 0.13f;
-
-    [SerializeField] private GameObject tileBonusPrefab;
-    [SerializeField] private BasePickup basePickupPrefab;
-
-    public int TotalRegens { get; set; } = 0;
-
-    /// <summary>
-    /// walkableTerrain list has become unnecessary, but might be useful again later
-    /// </summary>
-    private HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>();
-
-    /// <summary>
-    /// Used to store all tile object positions in one collection for easy check to prevent double placement
-    /// </summary>
-    private HashSet<Vector2Int> allTileObjectTerrain = new HashSet<Vector2Int>();
-
-    /// <summary>
-    /// Used to store positions of TileObjects grouped by the name of the TileObject.
-    /// </summary>
-    private Dictionary<string, List<Vector2Int>> tileObjectTerrain = new Dictionary<string, List<Vector2Int>>();
-
-    /// <summary>
-    /// System Random to enable changing seed during runtime. Cannot do this with UnityEngine.Random
-    /// </summary>
-    private System.Random terrainRandom;
-
-    /// <summary>
-    /// Used with <see cref="TerrainTypes"/>
-    /// </summary>
-    public List<string> TerrainNoiseNames { get; set; } = new List<string>();
-
-    public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
-
-    /// <summary>
-    /// Stores values used in terrain generation. Used in <see cref="TerrainDebugUI"/>
-    /// </summary>
-    public Dictionary<string, TerrainType> TerrainTypes { get; set; } = new Dictionary<string, TerrainType>();
-
-    /// <summary>
-    /// Used to keep track of open grass tiles. Starts with every positions and positions are removed by <see cref="GenerateGround(string)"/> and <see cref="GenerateTileObjectGround(string, TileValue)"/>
-    /// </summary>
-    private List<Vector2Int> openGrassTiles = new List<Vector2Int>();
-
-    public bool KeepRandomOffset { get => keepRandomOffset; set => keepRandomOffset = value; }
-    public System.Random TerrainRandom { get => terrainRandom; set => terrainRandom = value; }
-    public TerrainSpritesScriptableObject TerrainSprites { get => terrainSprites; set => terrainSprites = value; }
-    public Dictionary<string, List<Vector2Int>> TileObjectTerrain { get => tileObjectTerrain; set => tileObjectTerrain = value; }
-    public List<TileObject> TileObjects { get => tileObjects; set => tileObjects = value; }
-
     private void Awake()
     {
-        InitializeSeed();
-        SetupTerrainNoiseSettings();
     }
 
-    /// <summary>
-    /// Used to give save different noise settings for different sprites.
-    /// </summary>
-    public void SetupTerrainNoiseSettings()
-    {
-        if (TerrainTypes.Count == 0)
-        {
-            TerrainTypes.Add("Sparse Forest", new TerrainType());
-
-            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(forestScale, forestThreshold, terrainSprites.GrassTiles);
-            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.34f, 0.66f, terrainSprites.GrassTiles);
-            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
-            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
-            TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
-        }
-
-        // OLD TERRAIN
-        TerrainTypes.Add("Dense Forest", new TerrainType());
-
-        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["ForestObject"] = new TerrainNoiseSettings(0.57f, 0.6f, terrainSprites.GrassTiles);
-        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["MountainObject"] = new TerrainNoiseSettings(0.57f, 0.57f, terrainSprites.GrassTiles);
-        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["sand"] = new TerrainNoiseSettings(sandScale, sandThreshold, terrainSprites.SandTiles);
-        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["dirt"] = new TerrainNoiseSettings(0.15f, 0.31f);
-        TerrainTypes["Dense Forest"].TerrainNoiseSettingsDictionary["stone"] = new TerrainNoiseSettings(0.2f, 0.3f, terrainSprites.StoneTiles);
-    }
 
     async void Start()
     {
@@ -137,18 +37,17 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         try
         {
             id = gameObject.GetInstanceID();
+            TerrainGenerator.Instance.SetupTerrainNoiseSettings();
             await GenerateTerrain();
-        } catch
-        {
-
         }
-
-        Node allowedPickupNode = new Node(true);
-        allowedPickupNode.Tile.HasObstacle = false; // eg. Forest tiles
-        allowedPickupNode.Tile.IsPermanentObstacle = false; // eg. Hole tiles
-        allowedPickupNode.Tile.HasTower = false;
-
-        allowedNodesFilterPickup.Add(allowedPickupNode);
+        catch (Exception e)
+        {
+            if (cancellationTokenSource.IsCancellationRequested)
+            {
+                return;
+            }
+            Debug.LogWarning(e);
+        }
     }
 
     private void OnDisable()
@@ -168,33 +67,6 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         }
     }
 
-    /// <summary>
-    /// Generates a random seed if seed is 0 in Inspector. Make sure to check Debug Controller as it overrides this class.
-    /// </summary>
-    private void InitializeSeed()
-    {
-        // UnityEngine Random class' seed can only be set at start.
-        if (TerrainSeed != 0)
-        {
-            UnityEngine.Random.InitState(TerrainSeed);
-            TerrainRandom = new System.Random(TerrainSeed);
-        }
-        else
-        {
-            GenerateRandomSeed();
-        }
-    }
-
-    public void GenerateRandomSeed()
-    {
-        int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
-        UnityEngine.Random.InitState(currentSeed);
-        TerrainRandom = new System.Random(currentSeed);
-
-        TerrainSeed = currentSeed;
-        //Debug.Log("Seed: " + currentSeed); // The reason it logs a new seed is because it got a blocked terrain, where the base is stuck.
-    }
-
     private void ResetTileMap()
     {
         string sceneName = SceneManager.GetActiveScene().name;
@@ -212,81 +84,51 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
     {
         while (repeat)
         {
-            // Whether to keep the random offset or not.
-            // Code must be here as we need to set random offset once.
-            // But it is currently only useful for testing the terrain generator with the debug UI
-            if (!KeepRandomOffset || TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
-            {
-                GenerateOffsets();
-            }
 
-            // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
-            walkableTerrain.Clear();
-            TileObjectTerrain.Clear();
-            allTileObjectTerrain.Clear();
-            openGrassTiles.Clear();
+            TerrainGenerator.Instance.InitializeSeed(); // Or set a specific seed here for repeatable testing
+            //List<string> terrainTypes = TerrainGenerator.Instance.TerrainTypes.Keys.ToList();
+            //TerrainGenerator.Instance.TerrainType = terrainTypes[UnityEngine.Random.Range(0, terrainTypes.Count)];
+            TerrainGenerator.Instance.TerrainType = "Sparse Forest";
+            TerrainGenerator.Instance.GenerateOffsets();
 
-            // No terrain type made yet so we just call the "default" one
-            await GenerateDefaultTerrainType();
-            await Task.Delay(5000);
             ResetTileMap();
+            TileObjectManager.Instance.transform.DestroyChildren();
+            TileObjectManager.Instance.TileBonuses.Clear();
+            await GenerateTerrainWithDelay(cancellationTokenSource.Token);
+
+            await Task.Delay(5000);  // pause before repeating
+
             if (SceneManager.GetActiveScene().name != "MainMenuExperimental")
             {
                 repeat = false;
                 return;
             }
-
-            // NEW SEED
-            int currentSeed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
-            TerrainRandom = new System.Random(currentSeed);
-            //Debug.Log(currentSeed);
-            GenerateOffsets();
-
         }
+
         if (!repeat)
         {
-            // Whether to keep the random offset or not.
-            // Code must be here as we need to set random offset once.
-            // But it is currently only useful for testing the terrain generator with the debug UI
-            if (!KeepRandomOffset || TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary.First().Value.Offset == 0)
-            {
-                GenerateOffsets();
-            }
+            TerrainGenerator.Instance.InitializeSeed();
+            TerrainGenerator.Instance.GenerateOffsets();
 
-            // walkableTerrain Dictionary must be cleared to run the terrain generator again during runtime.
-            walkableTerrain.Clear();
-            TileObjectTerrain.Clear();
-            allTileObjectTerrain.Clear();
-            openGrassTiles.Clear();
-            TileManager.Instance.ResetTilemap();
+            ResetTileMap();
 
-            // No terrain type made yet so we just call the "default" one
-            await GenerateDefaultTerrainType();
-        }
-    }
-
-    public void GenerateOffsets()
-    {
-        // Each part of the terrain must have a different offset, otherwise they would overlap eachother
-        foreach (TerrainNoiseSettings terrainNoiseSettings in TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary.Values)
-        {
-            terrainNoiseSettings.Offset = TerrainRandom.Next(-10000, 10000);
+            await GenerateTerrainWithDelay(cancellationTokenSource.Token);
         }
     }
 
     /// <summary>
-    /// Generates the default terrain type.
+    ///  Calls TerrainGenerator's generation, but inserts delays for visualization
     /// </summary>
-    private async Task GenerateDefaultTerrainType()
+    private async Task GenerateTerrainWithDelay(CancellationToken cancellationToken)
     {
-        // Later in the project we might make more terrain types so a function called GenerateTerrain() with a switch case for terrain type would be handy
+        HashSet<Vector2Int> walkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys);
+        //TerrainGenerator.Instance.WalkableTerrain = walkableTerrain;
+        HashSet<Vector2Int> allowed = new HashSet<Vector2Int>(walkableTerrain);
 
-        // GROUND TILES
-        walkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
-        await PlaceDefaultGroundTile(cancellationTokenSource.Token);
-
-        await GenerateGround("sand", cancellationTokenSource.Token);
-        await GenerateGround("stone", cancellationTokenSource.Token);
+        // Begin terrain Generation with delays.  Use TerrainGenerators methods for the actual generation logic.
+        await PlaceDefaultGroundTileWithDelay("grass", walkableTerrain, cancellationToken);
+        await GenerateGroundWithDelay("sand", walkableTerrain, cancellationToken);
+        await GenerateGroundWithDelay("stone", walkableTerrain, cancellationToken);
 
         // OBSTACLES
         TileValue forestObjectTile = new TileValue();
@@ -295,35 +137,18 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         TileValue mountainTile = new TileValue();
         mountainTile.HasObstacle = true;
 
-        await GenerateTileObjectGround("ForestObject", forestObjectTile, Color.grey, cancellationTokenSource.Token);
-        await GenerateTileObjectGround("MountainObject", mountainTile, Color.red, cancellationTokenSource.Token);
+        await GenerateTileObjectGroundWithDelay("ForestObject", forestObjectTile, walkableTerrain, allowed, Color.grey, cancellationToken);
+        await GenerateTileObjectGroundWithDelay("MountainObject", mountainTile, walkableTerrain, allowed, Color.red, cancellationToken);
 
         // OBJECT TILES
-        await GenerateObjectTiles(cancellationTokenSource.Token);
-        TileManager.Instance?.ColorTiles(Pathfinding.Instance.AllNodes.Values.ToList(), Color.white, 0.0f);
-        if (cancellationTokenSource.IsCancellationRequested)
-        {
-            // Cleanup or handle cancellation as needed
-            ResetTileMap();
-            return;
-        }
-        // TILE BONUSES
-        GenerateTileBonuses();
-        
+        await GenerateObjectTilesWithDelay(allowed, walkableTerrain, cancellationToken);  //TODO - This method could probably get optimized more!
+
+        GenerateTileBonuses(walkableTerrain);
     }
 
-    /// <summary>
-    /// Generates tile bonuses on open grass tiles. See <see cref="openGrassTiles"/>
-    /// </summary>
-    private void GenerateTileBonuses()
+    private async Task ShorterDelay(int counter, int factor, CancellationToken cancellationToken)
     {
-        TileBonuses.Clear();
-        PlaceTileBonus(openGrassTiles, 5);
-    }
-
-    private async Task ShorterDelay(int counter, int factor)
-    {
-        if (cancellationTokenSource.IsCancellationRequested)
+        if (cancellationToken.IsCancellationRequested)
         {
             // Cleanup or handle cancellation as needed
             return;
@@ -334,261 +159,168 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         }
     }
 
-    /// <summary>
-    /// Used to fill entire map with the default terrain type, such as grass
-    /// </summary>
-    private async Task PlaceDefaultGroundTile(CancellationToken cancellationToken)
+    private async Task PlaceDefaultGroundTileWithDelay(string groundTileName, HashSet<Vector2Int> terrainPositions, CancellationToken cancellationToken)
     {
-        if (cancellationTokenSource.IsCancellationRequested)
+        if (cancellationToken.IsCancellationRequested)
         {
-            // Cleanup or handle cancellation as needed
-            ResetTileMap();
             return;
         }
+
+        Tile groundTile = TerrainGenerator.Instance.TerrainSprites.GetTile(groundTileName);
         int counter = 0;
-        foreach (Vector2Int position in walkableTerrain)
+        foreach (Vector2Int position in terrainPositions)
         {
             if (cancellationToken.IsCancellationRequested)
             {
-                // Cleanup or handle cancellation as needed
                 return;
             }
-            // Get a random grass tile from list of grass tiles in groundTiles scriptableObject
-            Tile grassTile = TerrainSprites.GrassTiles[TerrainRandom.Next(0, TerrainSprites.GrassTiles.Count)];
-            TileManager.Instance.Tilemap.SetTile((Vector3Int)position, grassTile);
-            openGrassTiles.Add(position);
-            counter++;
 
-            await ShorterDelay(counter, 2);
+            TileManager.Instance.Tilemap.SetTile((Vector3Int)position, groundTile);
+            counter++;
+            await ShorterDelay(counter, 2, cancellationToken);
         }
     }
 
-    /// <summary>
-    /// Takes the name of a terrain patch (dirt, sand) and uses its settings saved in <see cref="TerrainTypes"/> to generate patches of tiles
-    /// </summary>
-    /// <param name="terrainSettingName">The key used in <see cref="TerrainTypes"/> <br></br> It also has to match the name of the tile asset</param>
-    private async Task GenerateGround(string terrainSettingName, CancellationToken cancellationToken)
+    private async Task GenerateGroundWithDelay(string terrainSettingName, HashSet<Vector2Int> terrainPositions, CancellationToken cancellationToken)
     {
-        if (cancellationTokenSource.IsCancellationRequested)
+        if (cancellationToken.IsCancellationRequested)
         {
-            // Cleanup or handle cancellation as needed
-            ResetTileMap();
             return;
         }
-        // For phase one the only important part is making the terrain a little more visually interesting.
-        // But patches could be used to change TerrainValues
 
-        // Get the terrain data from the dictioanry for the given terrainPatchName
-        TerrainNoiseSettings terrainNoiseSettings = TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary[terrainSettingName];
+        TerrainNoiseSettings terrainNoiseSettings = TerrainGenerator.Instance.TerrainTypes[TerrainGenerator.Instance.TerrainType].TerrainNoiseSettingsDictionary[terrainSettingName];
         int counter = 0;
-        //Places patches of specified terrain tiles
-        foreach (Vector2Int position in walkableTerrain)
+
+        foreach (Vector2Int position in terrainPositions)
         {
             if (cancellationToken.IsCancellationRequested)
             {
-                // Cleanup or handle cancellation as needed
                 return;
             }
-            // Generate Perlin Noise
+
             float perlinValue = Mathf.PerlinNoise(
                 (position.x + terrainNoiseSettings.Offset) * terrainNoiseSettings.NoiseScale,
                 (position.y + terrainNoiseSettings.Offset) * terrainNoiseSettings.NoiseScale
             );
 
-            // Use threshold to set terrain tiles
             if (perlinValue < terrainNoiseSettings.Threshold)
             {
-                Tile tile = terrainNoiseSettings.GroundTiles[UnityEngine.Random.Range(0, terrainNoiseSettings.GroundTiles.Count )];
+                Tile tile = terrainNoiseSettings.GroundTiles[UnityEngine.Random.Range(0, terrainNoiseSettings.GroundTiles.Count)];
                 TileManager.Instance.Tilemap.SetTile((Vector3Int)position, tile);
-                openGrassTiles.Remove(position);
             }
-            counter++;
-            await ShorterDelay(counter, 1);
-        }
 
-        if (!TerrainNoiseNames.Contains(terrainSettingName))
-        {
-            TerrainNoiseNames.Add(terrainSettingName);
+            counter++;
+            await ShorterDelay(counter, 1, cancellationToken);
         }
     }
 
-    /// <summary>
-    /// Changes TileValues to match obstacle settings and adds positions to tileObjectTerrain[obstacleName] and allTileObjectTerrain
-    /// </summary>
-    /// <param name="obstacleName"></param>
-    private async Task GenerateTileObjectGround(string obstacleName, TileValue obstacleSettings, Color color, CancellationToken cancellationToken)
+    private async Task GenerateTileObjectGroundWithDelay(string obstacleName, TileValue obstacleSettings, HashSet<Vector2Int> terrainPositions, HashSet<Vector2Int> allowed, Color color, CancellationToken cancellationToken)
     {
-        if (cancellationTokenSource.IsCancellationRequested)
+        if (cancellationToken.IsCancellationRequested)
         {
-            // Cleanup or handle cancellation as needed
-            ResetTileMap();
             return;
         }
-        // List to add positions of obstacles to.
+
         List<Vector2Int> obstacles = new List<Vector2Int>();
         int counter = 0;
-        try {
-            for (int x = TileManager.Instance.TileLimits[0].x; x <= TileManager.Instance.TileLimits[1].x; x++)
-            {
-                for (int y = TileManager.Instance.TileLimits[0].y; y >= TileManager.Instance.TileLimits[1].y; y--)
-                {
-                    if (cancellationToken.IsCancellationRequested)
-                    {
-                        // Cleanup or handle cancellation as needed
-                        return;
-                    }
-                    counter++;
-                    await ShorterDelay(counter, 1);
 
-                    Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
-                    Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
+        int minX = terrainPositions.Min(x => x.x);
+        int maxX = terrainPositions.Max(x => x.x);
+        int minY = terrainPositions.Min(x => x.y);
+        int maxY = terrainPositions.Max(x => x.y);
 
-                    if (allTileObjectTerrain.Contains(currentGridPosition))
-                    {
-                        // Refactor: in the future we might want double placements in some cases
-                        // Skip this tile because it is already occupied by another Tile Object
-                        continue;
-                    }
-
-                    TerrainNoiseSettings TileObjectSetting = TerrainTypes["Sparse Forest"].TerrainNoiseSettingsDictionary[obstacleName];
-
-
-                    float perlinValue = Mathf.PerlinNoise(
-                        (currentGridPosition.x + TileObjectSetting.Offset) * TileObjectSetting.NoiseScale,
-                        (currentGridPosition.y + TileObjectSetting.Offset) * TileObjectSetting.NoiseScale
-                    );
-
-                    // If noise above threshold and ground name matches TileObjects required ground name
-
-                    if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.GroundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
-                    {
-                        // Update TileValue to match obstacle setting
-                        TileManager.Instance.TileValues[currentGridPosition].IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
-                        TileManager.Instance.TileValues[currentGridPosition].HasObstacle = obstacleSettings.HasObstacle;
-                        TileManager.Instance.ColorTile(currentGridPosition, color);
-                        allTileObjectTerrain.Add(currentGridPosition);
-                        walkableTerrain.Remove(currentGridPosition);
-                        obstacles.Add(currentGridPosition);
-                    }
-                }
-            }
-
-            if (!TileObjectTerrain.TryAdd(obstacleName, obstacles))
-            {
-                TileObjectTerrain[obstacleName].AddRange(obstacles);
-
-            }
-
-            if (!TerrainNoiseNames.Contains(obstacleName))
-            {
-                TerrainNoiseNames.Add(obstacleName);
-            }
-        } catch
+        for (int x = minX; x <= maxX; x++)
         {
-
-        }
-    }
-
-    /// <summary>
-    /// By default Instantiates obstacles on positions in tileObjectTerrain Dictionary. <br></br>
-    /// If sending string and positions the method will place tile objects in only that list of positions without using the dictionary
-    /// </summary>
-    /// <param name="tileName"></param>
-    /// <param name="tileObjectName"></param>
-    private async Task GenerateObjectTiles(CancellationToken cancellationToken, string tileObjectName = null, List<Vector2Int> positions = null)
-    {
-        if (cancellationTokenSource.IsCancellationRequested)
-        {
-            // Cleanup or handle cancellation as needed
-            ResetTileMap();
-            return;
-        }
-        int counter = 0;
-        if (tileObjectName != null)
-        {
-            for (int i = 0; i < positions.Count; i++)
+            for (int y = maxY; y >= minY; y--)
             {
                 if (cancellationToken.IsCancellationRequested)
                 {
-                    // Cleanup or handle cancellation as needed
                     return;
                 }
-                counter++;
-                TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectName), transform);
-                tileObject.GetComponent<SpriteRenderer>().sprite = TerrainSprites.ForestSprites[UnityEngine.Random.Range(0, TerrainSprites.ForestSprites.Count)];
 
-                // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
-                tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(positions[i]);
+                Vector2Int currentGridPosition = new Vector2Int(x, y); // Used for setting tileValues
+                Vector3Int tileMapPosition = new Vector3Int(x, y, 0); // Used for setting Tilemap tiles
 
-                tileObject.GetComponent<SpriteRenderer>().sortingOrder = -positions[i].y - TileManager.Instance.TileLimits[1].y + 1;
-
-                openGrassTiles.Remove(positions[i]);
-                await Task.Delay(delay / 2);
-            }
-        } else
-        {
-            foreach (string tileObjectString in TileObjectTerrain.Keys)
-            {
-                for (int i = 0; i < TileObjectTerrain[tileObjectString].Count; i++)
+                if (!allowed.Contains(currentGridPosition))
                 {
-                    if (cancellationToken.IsCancellationRequested)
+                    // Skip this position if it is not allowed to be changed by our allowed collection.
+                    continue;
+                }
+
+                if (TerrainGenerator.Instance.TileObjectTerrainPositions.Values.Any(x => x.Contains(currentGridPosition)))  //REPLACED. WAS ALLTILEOBJECTTERRAIN
+                {
+                    // Refactor: in the future we might want double placements in some cases
+                    // Skip this tile because it is already occupied by another Tile Object
+                    continue;
+                }
+
+                TerrainNoiseSettings TileObjectSetting = TerrainGenerator.Instance.TerrainTypes[TerrainGenerator.Instance.TerrainType].TerrainNoiseSettingsDictionary[obstacleName];
+
+                float perlinValue = Mathf.PerlinNoise(
+                    (currentGridPosition.x + TileObjectSetting.Offset) * TileObjectSetting.NoiseScale,
+                    (currentGridPosition.y + TileObjectSetting.Offset) * TileObjectSetting.NoiseScale
+                );
+
+                if (perlinValue >= TileObjectSetting.Threshold && TileObjectSetting.GroundTiles.Contains(TileManager.Instance.Tilemap.GetTile(tileMapPosition)))
+                {
+                    // Update TileValue to match obstacle setting
+                    TileManager.Instance.TileValues.TryGetValue(currentGridPosition, out TileValue tile);
+
+                    if (tile != null)
                     {
-                        // Cleanup or handle cancellation as needed
-                        return;
+                        tile.IsPermanentObstacle = obstacleSettings.IsPermanentObstacle;
+                        tile.HasObstacle = obstacleSettings.HasObstacle;
                     }
+
+                    obstacles.Add(currentGridPosition);
+                    terrainPositions.Remove(currentGridPosition);
+
                     counter++;
-                    TileObject tileObject = Instantiate(TileObjects.Find(x => x.name == tileObjectString), transform);
+                    await ShorterDelay(counter, 1, cancellationToken);  //DELAY
+                }
+            }
+        }
+
+        if (!TerrainGenerator.Instance.TileObjectTerrainPositions.TryAdd(obstacleName, obstacles))
+        {
+            TerrainGenerator.Instance.TileObjectTerrainPositions[obstacleName].AddRange(obstacles);
+        }
+
+    }
+
+    private async Task GenerateObjectTilesWithDelay(HashSet<Vector2Int> allowed, HashSet<Vector2Int> terrainPositions, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        int counter = 0;
+        foreach (KeyValuePair<string, List<Vector2Int>> tileObjectPair in TerrainGenerator.Instance.TileObjectTerrainPositions)
+        {
+            // Makes this foreach only compare using the terrain positions send to this method.
+            for (int i = 0; i < TerrainGenerator.Instance.TileObjectTerrainPositions[tileObjectPair.Key].Count; i++)
+            {
+                Vector2Int currentPosition = TerrainGenerator.Instance.TileObjectTerrainPositions[tileObjectPair.Key][i];
+
+                if (!terrainPositions.Contains(currentPosition) && // must not be in terrainPositions, which has the open terrain
+                    allowed.Contains(currentPosition)) // must be inside the allowed list, which limits to play area or border area.
+                {
+                    TileObject tileObject = Instantiate(TerrainGenerator.Instance.TileObjectsPrefab.Find(x => x.name == tileObjectPair.Key), transform).GetComponent<TileObject>();  //FROM TileObject
 
                     // Set position to obstacleTerrain[key][POSITION] and get the center using GetTileWorldCenter()
-                    tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(TileObjectTerrain[tileObjectString][i]);
+                    tileObject.transform.position = TileManager.Instance.GetTileWorldCenter(currentPosition);
+                    tileObject.SetLayer(currentPosition.y);  //FROM .sortingOrder = -TileObjectTerrain[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
 
-                    tileObject.GetComponent<SpriteRenderer>().sortingOrder = -TileObjectTerrain[tileObjectString][i].y - TileManager.Instance.TileLimits[1].y + 1;
-
-                    openGrassTiles.Remove(TileObjectTerrain[tileObjectString][i]);
+                    counter++;
                     await Task.Delay(delay / 2);
                 }
             }
         }
     }
 
-    // TILE OBJECT Menu version
-
-    public Dictionary<Vector2Int, TileBonus> TileBonuses { get; set; } = new Dictionary<Vector2Int, TileBonus>();
-
-
-    private List<Node> allowedNodesFilterPickup = new List<Node>();
-    private Dictionary<Vector2Int, Node> allowedNodes = new Dictionary<Vector2Int, Node>();
-    private Dictionary<Vector2Int, Node> blockedNodes = new Dictionary<Vector2Int, Node>();
-
-    private List<BasePickup> basePickups = new List<BasePickup>();
-
-    public List<BasePickup> CollectedBasePickups { get; set; } = new List<BasePickup>();
-
-    public int WavesBetweenPickupSpawns { get; set; } = 3;
-    public List<BasePickup> BasePickups { get => basePickups; set => basePickups = value; }
-
-    public void PlaceTileBonus(List<Vector2Int> availablePositions, int amount = 1)
+    private void GenerateTileBonuses(HashSet<Vector2Int> allowed)
     {
-        // Copy list so we dont remove from the original.
-        List<Vector2Int> positions = new List<Vector2Int>(availablePositions);
-
-        // Prevent placing more tilebonuses than their are open tiles
-        if (amount > positions.Count)
-        {
-            amount = positions.Count;
-        }
-
-        for (int i = 0; i < amount; i++)
-        {
-            TileBonus tileBonus = Instantiate(tileBonusPrefab, transform).GetComponent<TileBonus>();
-            Vector2Int position = positions[TerrainRandom.Next(positions.Count)];
-            tileBonus.GridPosition = position;
-
-            tileBonus.transform.position = TileManager.Instance.GetTileWorldCenter(position);
-            if (!TileBonuses.ContainsKey(position))
-            {
-                TileBonuses.Add(position, tileBonus);
-            }
-        }
+        TileObjectManager.Instance.PlaceTileBonus(allowed, 5);
     }
 }

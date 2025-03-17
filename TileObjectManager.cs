@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Used for placing and updating Tile Bonuses, & Base Pickups maybe more stuff in the future.
@@ -41,6 +42,10 @@ public class TileObjectManager : Singleton<TileObjectManager>
 
     public void Start()
     {
+        if (SceneManager.GetActiveScene().name.Contains("mainmenu", comparisonType: StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
         // subscription to unused UpdateTileBonuses
         EventManager.Instance.WaveCompleteEvent += UpdateTileBonuses;
 

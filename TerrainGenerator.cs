@@ -121,6 +121,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     private void Awake()
     {
+        if (SceneManager.GetActiveScene().name.Contains("mainmenu", comparisonType: StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
         TerrainUtility = new TerrainUtility(this);
 
         if (BattleSaveSystem.Instance.IsLoading || BattleSaveSystem.Instance.IsLoadingTutorial)
@@ -139,6 +143,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
 
     void Start()
     {
+        if (SceneManager.GetActiveScene().name.Contains("mainmenu", comparisonType:StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
         if (FindCustomTerrain)
         {
             TerrainUtility.FindCustomTerrainByCriteria();
