@@ -94,6 +94,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
             ResetTileMap();
             TileObjectManager.Instance.transform.DestroyChildren();
             TileObjectManager.Instance.TileBonuses.Clear();
+            TerrainGenerator.Instance.TileObjectTerrainPositions.Clear();
             await GenerateTerrainWithDelay(cancellationTokenSource.Token);
 
             await Task.Delay(5000);  // pause before repeating
@@ -247,7 +248,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
                     continue;
                 }
 
-                if (TerrainGenerator.Instance.TileObjectTerrainPositions.Values.Any(x => x.Contains(currentGridPosition)))  //REPLACED. WAS ALLTILEOBJECTTERRAIN
+                if (TerrainGenerator.Instance.TileObjectTerrainPositions.Values.Any(x => x.Contains(currentGridPosition)))
                 {
                     // Refactor: in the future we might want double placements in some cases
                     // Skip this tile because it is already occupied by another Tile Object
@@ -274,7 +275,6 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
                     obstacles.Add(currentGridPosition);
                     terrainPositions.Remove(currentGridPosition);
-
                     counter++;
                     await ShorterDelay(counter, 1, cancellationToken);  //DELAY
                 }
