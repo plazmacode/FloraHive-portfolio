@@ -57,6 +57,15 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         }
     }
 
+    private void OnDestroy()
+    {
+        if (cancellationTokenSource != null)
+        {
+            cancellationTokenSource.Cancel();
+        }
+    }
+
+
     private void OnApplicationQuit()
     {
         // Cancel the asynchronous task when the application quits
@@ -143,7 +152,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         // OBJECT TILES
         await GenerateObjectTilesWithDelay(allowed, walkableTerrain, cancellationToken);  //TODO - This method could probably get optimized more!
 
-        GenerateTileBonuses(walkableTerrain);
+        GenerateTileBonuses(walkableTerrain, cancellationToken);
     }
 
     private async Task ShorterDelay(int counter, int factor, CancellationToken cancellationToken)
@@ -318,8 +327,12 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         }
     }
 
-    private void GenerateTileBonuses(HashSet<Vector2Int> allowed)
+    private void GenerateTileBonuses(HashSet<Vector2Int> allowed, CancellationToken cancellationToken)
     {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
         TileObjectManager.Instance.PlaceTileBonus(allowed, 5);
     }
 }
