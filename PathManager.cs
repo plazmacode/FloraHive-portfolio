@@ -277,8 +277,6 @@ public class PathManager : Singleton<PathManager>
         Node filter = new Node(true);
         filter.Tile.IsPermanentObstacle = false;
         filter.Tile.HasObstacle = false;
-        List<Node> allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter }).Values.ToList();
-
 
         for (int i = 0; i < tower1.TowerScriptableObject.MovementRange; i++)
         {
