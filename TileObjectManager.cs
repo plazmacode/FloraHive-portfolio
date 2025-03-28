@@ -132,18 +132,37 @@ public class TileObjectManager : Singleton<TileObjectManager>
             SpawnPickup();
         }
 
+        SwapNearestTowerUnlockByDistance();
+    }
+
+    private void SwapNearestTowerUnlockByDistance()
+    {
         if (Balance.Data.Mutations.GuaranteedTowerUnlockOnFirstPickup && MutationSystem.Instance.ActiveMutations.Count == 0)
         {
             // find nearest to player
             BasePickup nearestPickup = null;
             BasePickup hasTowerUnlock = null;
+
+            Node filter = ResourceSystem.Instance.TowerMoveFilter["Default"];
+
+            Dictionary<Vector2Int, Node> allowedNodesList = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, new List<Node> { filter });
+            Dictionary<Vector2Int, Node> blockedNodesList = Pathfinding.Instance.GetBlockedNodes(allowedNodesList);
+
             foreach (BasePickup basePickup in BasePickups)
             {
                 if (basePickup.Mutations.Any(x => x.Type == MutationType.TowerUnlock))
                 {
                     hasTowerUnlock = basePickup;
                 }
-                if (nearestPickup == null || Vector2Int.Distance(nearestPickup.GridPosition, PlayerBase.Instance.GridPosition) > Vector2Int.Distance(basePickup.GridPosition, PlayerBase.Instance.GridPosition))
+                if (nearestPickup == null)
+                {
+                    nearestPickup = basePickup;
+                    continue;
+                }
+                List<Node> path = AStar.Instance.GetPath(nearestPickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList);
+                List<Node> path2 = AStar.Instance.GetPath(basePickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList);
+
+                if (path.Count > path2.Count)
                 {
                     nearestPickup = basePickup;
                 }
