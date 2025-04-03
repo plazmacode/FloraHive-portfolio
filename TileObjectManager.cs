@@ -162,6 +162,12 @@ public class TileObjectManager : Singleton<TileObjectManager>
                 List<Node> path = AStar.Instance.GetPath(nearestPickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList);
                 List<Node> path2 = AStar.Instance.GetPath(basePickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList);
 
+                if (path == null || path2 == null)
+                {
+                    // prevents crash when trying to swap a pickup that spawns on the player
+                    return;
+                }
+
                 if (path.Count > path2.Count)
                 {
                     nearestPickup = basePickup;
