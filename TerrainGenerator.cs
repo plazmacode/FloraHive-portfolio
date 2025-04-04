@@ -33,6 +33,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     [SerializeField]
     private int terrainSeed = 0;
 
+    /// <summary>
+    /// The current type of terrain used to get terrain settings from <see cref="TerrainTypes"/>
+    /// </summary
+    [field: SerializeField] public string TerrainType { get; set; } = "";
+
     [SerializeField] private bool fillInaccessibleAreas;
 
     [Header("Debug UI (New Terrain tool scene WIP)")]
@@ -92,11 +97,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     /// The current seed used to generate terrain with, Dont forget to run InitializeSeed() after setting this
     /// </summary>
     public int TerrainSeed { get => terrainSeed; set => terrainSeed = value; }
-
-    /// <summary>
-    /// The current type of terrain used to get terrain settings from <see cref="TerrainTypes"/>
-    /// </summary
-    public string TerrainType { get; set; }
 
     /// <summary>
     /// Stores values used in terrain generation. Used in <see cref="TerrainDebugUI"/>
@@ -293,6 +293,11 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
     public void SetTerrainType()
     {
         string newTerrainType = RunManager.Instance.CurrentBattleData.Terrain;
+        if (!string.IsNullOrEmpty(TerrainType))
+        {
+            newTerrainType = TerrainType; // Use terrain set in editor for testing
+        }
+
         if (TerrainTypes.ContainsKey(newTerrainType))
         {
             TerrainType = newTerrainType;
