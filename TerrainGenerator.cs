@@ -180,48 +180,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         DebugTerrainGenerator();
     }
 
-    private void GenerateSpaceTower(HashSet<Vector2Int> allowed)
-    {
-        if (!RunManager.Instance.CurrentBattleData.BossBattle)
-        {
-            return;
-        }
-
-        List<Vector2Int> centerPositions = new List<Vector2Int>()
-        {
-            new Vector2Int(0, 0),
-            new Vector2Int(0, -1),
-            new Vector2Int(-1, 0),
-            new Vector2Int(-1, -1)
-        };
-        
-        List<TileValue> tiles = new List<TileValue>();
-        centerPositions.ForEach(x => { tiles.Add(TileManager.Instance.TileValues[x]); allowed.Remove(x); WalkableTerrain.Remove(x);});
-
-        Vector2? center2x2 = MouseManager.Instance.GetCenter2x2(tiles);
-        Vector3 worldPosition = (Vector3)center2x2;
-        if (tiles.FirstOrDefault().Tower != null)
-        {
-            return;
-        }
-        SpaceTower spaceTower = (SpaceTower)ResourceSystem.Instance.TowerTypes.Find(x => x.TowerName == "Space Tower");
-        Tower tower = Instantiate(spaceTower, worldPosition, Quaternion.identity, GameObject.Find("Environment").transform);
-
-        tower.MovementCooldown = tower.TowerScriptableObject.MovementCooldownReset;
-        tower.TowerScriptableObject.Level = 0;
-        tower.TowerUI.UpdateUI(level: 0);
-        foreach (TileValue tile in tiles)
-        {
-            tile.HasTower = true;
-            tile.Tower = tower;
-        }
-        TileValue firstTile = tiles.FirstOrDefault();
-        firstTile.Tower.SetLayer(firstTile);
-        tower.GridPosition = firstTile.GridPosition;
-        tower.GridPositions = tiles.Select(x => x.GridPosition).ToList();
-        tiles.ForEach(x => { x.HasTower = true; x.IsPermanentObstacle = true; x.HasObstacle = true; });
-        GameManager.Instance.ActiveTowers.Add(tower);
-    }
 
     /// <summary>
     /// Generates a random seed if seed is 0 in Inspector. Make sure to check Debug Controller as it overrides this class.
@@ -489,7 +447,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileValue mountainTile = new TileValue();
         mountainTile.HasObstacle = true;
 
-        GenerateSpaceTower(allowed);
+        TerrainUtility.GenerateSpaceTower(allowed);
 
         GenerateTileObjectGround("ForestObject", forestObjectTile, terrainPositions, allowed);
         GenerateTileObjectGround("MountainObject", mountainTile, terrainPositions, allowed);
@@ -514,7 +472,7 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TileValue snowMountainTile = new TileValue();
         snowMountainTile.HasObstacle = true;
 
-        GenerateSpaceTower(allowed);
+        TerrainUtility.GenerateSpaceTower(allowed);
 
         GenerateTileObjectGround("SnowForestObject", snowForestObjectTile, terrainPositions, allowed);
         GenerateTileObjectGround("SnowMountainObject", snowMountainTile, terrainPositions, allowed);
@@ -530,8 +488,8 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         PlaceDefaultGroundTile("sand", terrainPositions);
 
         TileValue sandDune = new TileValue();
-        
-        GenerateSpaceTower(allowed);
+
+        TerrainUtility.GenerateSpaceTower(allowed);
 
         GenerateTileObjectGround("SandDune", sandDune, terrainPositions, allowed);
 
