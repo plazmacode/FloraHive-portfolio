@@ -23,11 +23,6 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
     private int id;
 
-    private void Awake()
-    {
-    }
-
-
     async void Start()
     {
         cancellationTokenSource = new CancellationTokenSource();
@@ -51,28 +46,19 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
 
     private void OnDisable()
     {
-        if (cancellationTokenSource != null)
-        {
-            cancellationTokenSource.Cancel();
-        }
+        cancellationTokenSource?.Cancel();
     }
 
     private void OnDestroy()
     {
-        if (cancellationTokenSource != null)
-        {
-            cancellationTokenSource.Cancel();
-        }
+        cancellationTokenSource?.Cancel();
     }
 
 
     private void OnApplicationQuit()
     {
         // Cancel the asynchronous task when the application quits
-        if (cancellationTokenSource != null)
-        {
-            cancellationTokenSource.Cancel();
-        }
+        cancellationTokenSource?.Cancel();
     }
 
     private void ResetTileMap()
