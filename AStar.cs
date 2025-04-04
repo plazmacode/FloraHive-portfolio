@@ -17,7 +17,7 @@ public class AStar : Singleton<AStar>
     private Node goalNode;
 
     public bool PathBlocked { get; set; }
-    public List<string> debugList = new List<string>();
+    public List<string> debugList = new();
 
     /// <summary>
     /// Initializes open and clsoed list, sets current node to startPosition.
@@ -74,12 +74,10 @@ public class AStar : Singleton<AStar>
         string filePath = "output.txt";
 
         // Use StreamWriter to write the list of strings to a text file
-        using (StreamWriter writer = new StreamWriter(filePath))
+        using StreamWriter writer = new StreamWriter(filePath);
+        foreach (string line in debugList)
         {
-            foreach (string line in debugList)
-            {
-                writer.WriteLine(line); // Write each string as a new line
-            }
+            writer.WriteLine(line); // Write each string as a new line
         }
     }
 
@@ -217,10 +215,8 @@ public class AStar : Singleton<AStar>
         Vector2Int direction = neighborNode.GridPosition - currentNode.GridPosition;   // Relative position of current to neighbor
 
         // Try to set the two Nodes potentially blocking diagonal movement
-        Node first;
-        blockedNodes.TryGetValue(new Vector2Int(currentNode.GridPosition.x + direction.x, currentNode.GridPosition.y), out first);
-        Node second;
-        blockedNodes.TryGetValue(new Vector2Int(currentNode.GridPosition.x, currentNode.GridPosition.y + direction.y), out second);
+        blockedNodes.TryGetValue(new Vector2Int(currentNode.GridPosition.x + direction.x, currentNode.GridPosition.y), out Node first);
+        blockedNodes.TryGetValue(new Vector2Int(currentNode.GridPosition.x, currentNode.GridPosition.y + direction.y), out Node second);
 
         // Check if the First and Second nodes were found on the Blocked List
         if (first != null || second != null)
@@ -245,10 +241,10 @@ public class AStar : Singleton<AStar>
 
     private int DetermineGScore(Vector2Int neighbor, Vector2Int current)
     {
-        int gScore = 0;
         int x = current.x - neighbor.x;
         int y = current.y - neighbor.y;
 
+        int gScore;
         if (Math.Abs(x - y) % 2 == 1)
         {
             gScore = 10;

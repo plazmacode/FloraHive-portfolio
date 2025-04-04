@@ -9,8 +9,6 @@ using UnityEngine;
 /// </summary>
 public class PathManager : Singleton<PathManager>
 {
-    List<Node> filter = new List<Node>();
-
     List<Node> movementList = new List<Node>();
 
     public List<Node> MovementList { get => movementList; set => movementList = value; }
@@ -108,10 +106,7 @@ public class PathManager : Singleton<PathManager>
 
     public (bool, List<Node>) CheckPath(List<Node> allowedNodesFilter, List<Node> pathNodes, Dictionary<Vector2Int, Node> allowedNodes = null)
     {
-        if (allowedNodes == null)
-        {
-            allowedNodes = Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilter);
-        }
+        allowedNodes ??= Pathfinding.Instance.FilterNodes(Pathfinding.Instance.AllNodes, allowedNodesFilter);
         Dictionary<Vector2Int, Node> blockedNodes = Pathfinding.Instance.GetBlockedNodes(allowedNodes);
         List<Node> path = Pathfinding.Instance.GetMultiNodePath(pathNodes, allowedNodes, blockedNodes);
 

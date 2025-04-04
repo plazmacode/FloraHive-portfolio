@@ -305,7 +305,7 @@ public class Pathfinding : Singleton<Pathfinding>
             // Remove the waypoint which was closed so we cannot visit it again.
             pathNodesCopy.Remove(nextWaypoint);
         }
-        shortestWaypointOrder.Add(pathNodes[pathNodes.Count - 1]);
+        shortestWaypointOrder.Add(pathNodes[^1]);
 
         // This line should be moved outside the AStar script.
         // Or this entire function should belong in a separate class for different pathfinding.
@@ -377,10 +377,7 @@ public class Pathfinding : Singleton<Pathfinding>
 
         // Uses AllNodes if no allowed Nodes List is provided
 
-        if (allowedNodes == null)
-        {
-            allowedNodes = AllNodes;
-        }
+        allowedNodes ??= AllNodes;
         List<Node> notPermanentBlockedNodes = new List<Node>();
 
         foreach (Node node in allowedNodes.Values)
