@@ -345,7 +345,6 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         // GROUND TILES
         WalkableTerrain = new HashSet<Vector2Int>(Pathfinding.Instance.AllNodes.Keys); // positions will be removed from when generating obstacles.
         HashSet<Vector2Int> allowed = new HashSet<Vector2Int>(WalkableTerrain);
-
         // No terrain type made yet so we just call the "default" one
         if (TerrainType == "Sparse Forest" || TerrainType == "Dense Forest")
         {
