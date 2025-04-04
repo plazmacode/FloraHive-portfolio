@@ -287,7 +287,10 @@ public class TerrainGenerator : Singleton<TerrainGenerator>
         TerrainRandom = new System.Random(currentSeed);
 
         TerrainSeed = currentSeed;
-        Debug.Log("Seed: " + currentSeed); // The reason it logs a new seed is because it got a blocked terrain, where the base is stuck.
+        if (!SceneManager.GetActiveScene().name.Contains("MainMenu")) // don't log main menu generation.
+        {
+            Debug.Log("Seed: " + currentSeed); // The reason it logs a new seed is because it got a blocked terrain, where the base is stuck.
+        }
     }
 
     public void SetTerrainType()
