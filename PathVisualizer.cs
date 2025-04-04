@@ -112,7 +112,10 @@ public class PathVisualizer : Singleton<PathVisualizer>, IPointerEnterHandler, I
             (previewIsBlocked, previewPath) = PathManager.Instance.CheckPath(WaveManager.Instance.AllowedNodesFilterEnemy, targetPath, EnemyFilteredNodes);
             if (!previewIsBlocked)
             {
-                UIManager.Instance.CentralInfoUI.SetActive(false);
+                if (UIManager.Instance.CentralInfoText.text == this.Localize("Battle.PATHBLOCKED"))
+                {
+                    UIManager.Instance.CentralInfoUI.SetActive(false);
+                }
                 //AddVisualizer(previewPath, WaveManager.Instance.PathNodes, true); // this breaks the game 
                 AddLine(previewPath, true);
             }
