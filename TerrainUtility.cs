@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
-public class TerrainUtility : MonoBehaviour
+public class TerrainUtility
 {
     private TerrainGenerator terrainGenerator;
 
@@ -199,7 +199,7 @@ public class TerrainUtility : MonoBehaviour
             return;
         }
         SpaceTower spaceTower = (SpaceTower)ResourceSystem.Instance.TowerTypes.Find(x => x.TowerName == "Space Tower");
-        Tower tower = Instantiate(spaceTower, worldPosition, Quaternion.identity, GameObject.Find("Environment").transform);
+        Tower tower = Object.Instantiate(spaceTower, worldPosition, Quaternion.identity, GameObject.Find("Environment").transform);
 
         tower.MovementCooldown = tower.TowerScriptableObject.MovementCooldownReset;
         tower.TowerScriptableObject.Level = 0;
