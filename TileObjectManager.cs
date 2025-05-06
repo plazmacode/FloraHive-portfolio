@@ -159,8 +159,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
                     nearestPickup = basePickup;
                     continue;
                 }
-                List<Node> path = AStar.Instance.GetPath(nearestPickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList);
-                List<Node> path2 = AStar.Instance.GetPath(basePickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList);
+                List<Node> path = AStar.Instance.GetPath(nearestPickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList, true);
+                List<Node> path2 = AStar.Instance.GetPath(basePickup.GridPosition.GetNode(), PlayerBase.Instance.GridPosition.GetNode(), allowedNodesList, blockedNodesList, true);
 
                 if (path == null || path2 == null)
                 {
