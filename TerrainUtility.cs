@@ -6,15 +6,16 @@ using UnityEngine.Tilemaps;
 
 public class TerrainUtility
 {
-    private TerrainGenerator terrainGenerator;
+    private TerrainGenerator terrainGenerator { get; set; }
 
     public int CustomRegens { get; set; } = 0;
+
+    private int criteriaReached;
 
     public TerrainUtility(TerrainGenerator terrainGenerator)
     {
         this.terrainGenerator = terrainGenerator;
     }
-    private int criteriaReached;
 
     public int CriteriaReached { 
         get
