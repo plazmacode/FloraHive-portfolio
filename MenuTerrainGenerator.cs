@@ -79,6 +79,7 @@ public class MenuTerrainGenerator : Singleton<MenuTerrainGenerator>
         while (repeat)
         {
 
+            TerrainGenerator.Instance.TerrainSeed = 0;
             TerrainGenerator.Instance.InitializeSeed(); // Or set a specific seed here for repeatable testing
             //List<string> terrainTypes = TerrainGenerator.Instance.TerrainTypes.Keys.ToList();
             //TerrainGenerator.Instance.TerrainType = terrainTypes[UnityEngine.Random.Range(0, terrainTypes.Count)];
