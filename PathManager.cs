@@ -32,6 +32,7 @@ public class PathManager : Singleton<PathManager>
             int closestArea2 = -1;
             (float, (Node, Node)) distanceResult = default;
 
+            // Find the closest area to each node area.
             for (int i = 0; i < areaKeys.Count; i++)
             {
                 for (int j = i + 1; j < areaKeys.Count; j++)
@@ -45,11 +46,12 @@ public class PathManager : Singleton<PathManager>
                         minDistance = currentDistanceResult.Item1;
                         closestArea1 = area1;
                         closestArea2 = area2;
-                        distanceResult = currentDistanceResult; // Update distanceResult here
+                        distanceResult = currentDistanceResult;
                     }
                 }
             }
 
+            // Find the nodes to connect the area and add to the result connectingNodes list.
             if (closestArea1 != -1 && closestArea2 != -1)
             {
                 List<Node> connection = FindConnectingNodes(distanceResult.Item2.Item1, distanceResult.Item2.Item2);
