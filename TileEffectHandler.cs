@@ -36,6 +36,18 @@ public class TileEffectHandler
     }
 
     /// <summary>
+    /// Overload for use with actual visuals. Overload to keep the original for debugging
+    /// </summary>
+    /// <param name="towerSO"></param>
+    public void AddTileEffect(TowerScriptableObject towerSO, Tower parent, GameObject visuals)
+    {
+        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration, parent.TowerScriptableObject.TowerID);
+        TileEffects.Add(tileEffect);
+        TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect, visuals);
+        UpdateTileEffect();
+    }
+
+    /// <summary>
     /// Used for player and save system
     /// </summary>
     /// <param name="damage"></param>
