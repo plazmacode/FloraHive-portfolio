@@ -80,4 +80,28 @@ public class TileValue
     {
         // GENERATES TEMPORARY TILEVALUE
     }
+
+    public void OnHovered()
+    {
+        if (Tower == null)
+        {
+            return;
+        }
+        if (Tower.gameObject.GetComponent<OutlineObject>() != null)
+        {
+            Tower.gameObject.GetComponent<OutlineObject>().ShowHighlight();
+        }
+    }
+
+    public void OnHoverExit()
+    {
+        if (Tower == null)
+        {
+            return;
+        }
+        if (Tower.gameObject.GetComponent<OutlineObject>() != null)
+        {
+            Tower.gameObject.GetComponent<OutlineObject>().HideHighlight();
+        }
+    }
 }
