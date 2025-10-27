@@ -132,7 +132,8 @@ public class TileObjectManager : Singleton<TileObjectManager>
             SpawnPickup();
         }
 
-        SwapNearestTowerUnlockByDistance();
+        // Disabled and replaced by getting 3 tower picks on new run's map screen.
+        //SwapNearestTowerUnlockByDistance();
     }
 
     public BasePickup GetNearestPickup()
