@@ -11,12 +11,13 @@ public class TileObjectManager : Singleton<TileObjectManager>
 {
     [SerializeField] private GameObject tileBonusPrefab;
     [SerializeField] private BasePickup basePickupPrefab;
-
+    [SerializeField] private List<TileVisual> TileVisualPrefabs;
     /// <summary>
     /// List of all tilebonusses on the map
     /// </summary>
     public Dictionary<Vector2Int, TileBonus> TileBonuses { get; set; } = new Dictionary<Vector2Int, TileBonus>();
 
+    public Dictionary<Vector2Int, TileVisual> ActiveTileVisuals { get; set; } = new Dictionary<Vector2Int, TileVisual>();
 
     private List<Node> allowedNodesFilterPickup = new List<Node>();
     private Dictionary<Vector2Int, Node> allowedNodes = new Dictionary<Vector2Int, Node>();
@@ -55,6 +56,40 @@ public class TileObjectManager : Singleton<TileObjectManager>
         foreach (BattleModifier mod in battleModifiers)
         {
             mod.ApplyModifier(this);
+        }
+        LoadTileVisuals();
+    }
+
+    private void LoadTileVisuals()
+    {
+        if (ActiveTileVisuals.Count > 0)
+        {
+            Debug.LogWarning("Load Tile Visuals was called when visuals were already populated");
+        }
+        System.Random random = new System.Random(TerrainGenerator.Instance.TerrainSeed);
+        List<Vector2Int> possibleTiles = TileManager.Instance.TileValues.Keys.ToList();
+        foreach (TileVisual visual in TileVisualPrefabs)
+        {
+            // Only instanties visuals that match applied battle modifiers.
+            if (!battleModifiers
+                .Any(x => x.TileObjectModifiers
+                .Any(x => x.GetType().Name == visual.BattleModifierName))) // compare tile object modifier name with current visual
+            {
+                continue;
+            }
+
+            for (int i = 0; i < possibleTiles.Count; i++)
+            {
+                if (random.Next(0, 100) < visual.Chance)
+                {
+                    Vector2Int randomPos = possibleTiles[random.Next(0, possibleTiles.Count)];
+                    TileVisual v = Instantiate(visual, transform.GetOrCreate("TileVisuals"));
+                    v.transform.position = TileManager.Instance.Tilemap.CellToWorld((Vector3Int)randomPos) + v.offset;
+                    possibleTiles.Remove(randomPos);
+
+                    ActiveTileVisuals.Add(randomPos, v);
+                }
+            }
         }
     }
 

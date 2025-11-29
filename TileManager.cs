@@ -31,8 +31,6 @@ public class TileManager : Singleton<TileManager>
     public float HighlightAlpha { get => highlightAlpha; set => highlightAlpha = value; }
     public Tilemap FogTilemap { get => fogTilemap; set => fogTilemap = value; }
 
-    private HashSet<Vector2Int> highlightedTiles = new HashSet<Vector2Int>();
-
     public Dictionary<TileEffect, GameObject> TileEffectObjects { get; set; } = new Dictionary<TileEffect, GameObject>();
 
     void Awake()
