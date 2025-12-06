@@ -93,7 +93,6 @@ public class TileObjectManager : Singleton<TileObjectManager>
                 if (random.Next(0, 100) < visual.Chance)
                 {
                     Vector2Int randomPos = possibleTiles[random.Next(0, possibleTiles.Count)];
-                    visual.gameObject.name = visual.BattleModifierName;
                     TileManager.Instance.TileValues[randomPos].TileEffectHandler.AddTileEffect(
                         damage: 5, slow: 0, duration: 5000, waveCreatedOn: 1, visual.BattleModifierName, isPlayerTile: false, towerId: -1, visuals:visual.gameObject);
                     possibleTiles.Remove(randomPos);
