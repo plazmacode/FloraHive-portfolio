@@ -11,7 +11,7 @@ public class TileObjectManager : Singleton<TileObjectManager>
 {
     [SerializeField] private GameObject tileBonusPrefab;
     [SerializeField] private BasePickup basePickupPrefab;
-    [SerializeField] private List<TileVisual> TileVisualPrefabs;
+    [field: SerializeField] public List<GameObject> TileVisualPrefabs { get; set; }
     /// <summary>
     /// List of all tilebonusses on the map
     /// </summary>
@@ -57,19 +57,30 @@ public class TileObjectManager : Singleton<TileObjectManager>
         {
             mod.ApplyModifier(this);
         }
-        LoadTileVisuals();
+
+
+        // Do not create tile visuals if they are loaded by the save system
+        if(!BattleSaveSystem.Instance.IsLoading)
+        {
+            CreateTileVisuals();
+        }
     }
 
-    private void LoadTileVisuals()
+    private void CreateTileVisuals()
     {
+        if (TileVisualPrefabs.Count == 0)
+        {
+            Debug.LogWarning("Missing tile visual prefabs in TileObjectManager. Todo: what if we could like run tests so that this check would be separate from the logic?");
+        }
         if (ActiveTileVisuals.Count > 0)
         {
             Debug.LogWarning("Load Tile Visuals was called when visuals were already populated");
         }
         System.Random random = new System.Random(TerrainGenerator.Instance.TerrainSeed);
         List<Vector2Int> possibleTiles = TileManager.Instance.TileValues.Keys.ToList();
-        foreach (TileVisual visual in TileVisualPrefabs)
+        foreach (GameObject go in TileVisualPrefabs)
         {
+            TileVisual visual = go.GetComponent<TileVisual>();
             // Only instanties visuals that match applied battle modifiers.
             if (!battleModifiers
                 .Any(x => x.TileObjectModifiers
@@ -77,17 +88,15 @@ public class TileObjectManager : Singleton<TileObjectManager>
             {
                 continue;
             }
-
             for (int i = 0; i < possibleTiles.Count; i++)
             {
                 if (random.Next(0, 100) < visual.Chance)
                 {
                     Vector2Int randomPos = possibleTiles[random.Next(0, possibleTiles.Count)];
-                    TileVisual v = Instantiate(visual, transform.GetOrCreate("TileVisuals"));
-                    v.transform.position = TileManager.Instance.Tilemap.CellToWorld((Vector3Int)randomPos) + v.offset;
+                    visual.gameObject.name = visual.BattleModifierName;
+                    TileManager.Instance.TileValues[randomPos].TileEffectHandler.AddTileEffect(
+                        damage: 5, slow: 0, duration: 5000, waveCreatedOn: 1, visual.BattleModifierName, isPlayerTile: false, towerId: -1, visuals:visual.gameObject);
                     possibleTiles.Remove(randomPos);
-
-                    ActiveTileVisuals.Add(randomPos, v);
                 }
             }
         }

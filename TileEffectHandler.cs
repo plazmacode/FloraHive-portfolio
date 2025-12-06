@@ -27,9 +27,9 @@ public class TileEffectHandler
     /// Used by towers
     /// </summary>
     /// <param name="towerSO"></param>
-    public void AddTileEffect(TowerScriptableObject towerSO, Tower parent)
+    public void AddTileEffect(TowerScriptableObject towerSO, int towerId)
     {
-        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration, parent.TowerScriptableObject.TowerID);
+        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration, towerId);
         TileEffects.Add(tileEffect);
         TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
         UpdateTileEffect();
@@ -39,9 +39,9 @@ public class TileEffectHandler
     /// Overload for use with actual visuals. Overload to keep the original for debugging
     /// </summary>
     /// <param name="towerSO"></param>
-    public void AddTileEffect(TowerScriptableObject towerSO, Tower parent, GameObject visuals)
+    public void AddTileEffect(TowerScriptableObject towerSO, GameObject visuals, string tileVisualName)
     {
-        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration, parent.TowerScriptableObject.TowerID);
+        TileEffect tileEffect = new TileEffect(towerSO.TileEffectDamage * towerSO.DamageFactor, towerSO.TileEffectSlow, towerSO.TileEffectDuration, towerSO.TowerID) { TileVisualName = tileVisualName};
         TileEffects.Add(tileEffect);
         TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect, visuals);
         UpdateTileEffect();
@@ -55,12 +55,22 @@ public class TileEffectHandler
     /// <param name="duration"></param>
     /// <param name="waveCreatedOn"></param>
     /// <param name="isPlayerTile"></param>
-    public void AddTileEffect(float damage, float slow, int duration, int waveCreatedOn, bool isPlayerTile = false, Tower parent = null)
+    public GameObject AddTileEffect(float damage, float slow, int duration, int waveCreatedOn, string tileVisualName, bool isPlayerTile = false, int towerId = -1, GameObject visuals = null)
     {
-        TileEffect tileEffect = new TileEffect(damage, slow, duration, parent.TowerScriptableObject.TowerID) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn };
+        GameObject go;
+        TileEffect tileEffect = new TileEffect(damage, slow, duration, towerId) { PlayerTile = isPlayerTile, WaveCreatedOn = waveCreatedOn, TileVisualName = tileVisualName };
         TileEffects.Add(tileEffect);
-        TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
+        if (visuals)
+        {
+            go = TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect, visuals);
+        }
+        else
+        {
+            go = TileManager.Instance.SpawnTileEffect(tile.GridPosition, new Color(1, 0, 0, 1), tileEffect);
+        }
         UpdateTileEffect();
+
+        return go;
     }
 
     public void UndoPlayerMoveEffect()

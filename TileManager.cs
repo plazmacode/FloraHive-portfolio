@@ -145,12 +145,14 @@ public class TileManager : Singleton<TileManager>
 
     }
 
-    public void SpawnTileEffect(Vector2Int position, Color color, TileEffect tileEffect)
+    public GameObject SpawnTileEffect(Vector2Int position, Color color, TileEffect tileEffect)
     {
         GameObject tileEffectObject = Instantiate(tileEffectPrefab, transform);
         tileEffectObject.GetComponent<SpriteRenderer>().color = color;
         tileEffectObject.transform.position = Tilemap.CellToWorld((Vector3Int)position) + new Vector3(0.32f, 0.32f);
         TileEffectObjects.Add(tileEffect, tileEffectObject);
+
+        return tileEffectObject;
     }
 
     /// <summary>
@@ -160,12 +162,14 @@ public class TileManager : Singleton<TileManager>
     /// <param name="color"></param>
     /// <param name="tileEffect"></param>
     /// <param name="suppliedTileEffectPrefab"></param>
-    public void SpawnTileEffect(Vector2Int position, Color color, TileEffect tileEffect, GameObject suppliedTileEffectPrefab)
+    public GameObject SpawnTileEffect(Vector2Int position, Color color, TileEffect tileEffect, GameObject suppliedTileEffectPrefab)
     {
         GameObject tileEffectObject = Instantiate(suppliedTileEffectPrefab, transform);
         tileEffectObject.GetComponent<SpriteRenderer>().color = color;
         tileEffectObject.transform.position = Tilemap.CellToWorld((Vector3Int)position) + new Vector3(0.32f, 0.32f);
         TileEffectObjects.Add(tileEffect, tileEffectObject);
+
+        return tileEffectObject;
     }
 
     /// <summary>
